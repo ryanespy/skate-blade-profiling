@@ -15,9 +15,15 @@ Target measurement accuracy: ±0.01 mm
 Below is the set-up of the folders in this git, so hopefully we can try to keep our files organize as we test and debug our product. If possible, try to upload files to the according folders.
 
 skate-blade-profiling/
-  README.md (project overview description)
+
+README.md (project overview description)
+  
   docs/ (requirements and research)
+  
   hardware/ (sensor setup and CAD)
+  
   experiments/ (test procedures and results)
+  
   src/ (future processing code)
+  
   tests/ (future validation code)
