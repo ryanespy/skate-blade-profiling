@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-def detect_edges(image):
+def detect_edges(image, blade_region=(0.70, 0.82)):
     '''
     Detect edges in the image using Canny edge detection and filter to focus on the lower blade region.
 
@@ -28,8 +28,8 @@ def detect_edges(image):
 
     # HARDCODED; will need to update
     # Focus on the lower blade region
-    y_start = int(height * 0.70)
-    y_end = int(height * 0.82)
+    y_start = int(height * blade_region[0])
+    y_end = int(height * blade_region[1])
 
     # Make the region of interest white
     mask[y_start:y_end, :] = 255

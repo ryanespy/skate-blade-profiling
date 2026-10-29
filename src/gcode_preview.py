@@ -26,5 +26,21 @@ def simulate_gcode(gcode, settings=None, visualize=True):
     print(f"Estimated XY motion time: {time_seconds:.2f} seconds")
     print(f"Simulated XY bounds: {bounds.width:.2f} x {bounds.height:.2f} mm")
     if visualize:
+        print(f"Total trace nodes: {len(simulator.trace_nodes)}")
+        for index, node in enumerate(simulator.trace_nodes[:10]):
+            try:
+                node_text = repr(node)
+            except Exception:
+                node_text = "<node representation unavailable>"
+            move_type = "unknown (trace node does not expose G0/G1)"
+            try:
+                for field in ("motion", "command", "gcode", "move_type"):
+                    value = node.get(field) if isinstance(node, dict) else getattr(node, field, None)
+                    if isinstance(value, str) and value.strip().upper() in ("G0", "G00", "G1", "G01"):
+                        move_type = "G0 (rapid)" if value.strip().upper() in ("G0", "G00") else "G1 (cutting)"
+                        break
+            except Exception:
+                move_type = "unknown (trace node metadata unavailable)"
+            print(f"Trace node [{index}]: {node_text}; move: {move_type}")
         plot_trace(simulator.trace_nodes, bounds)
     return time_seconds, bounds
