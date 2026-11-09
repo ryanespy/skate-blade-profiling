@@ -12,6 +12,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from src.line_smoothing import fit_blade_profile
+from src.spline_to_gcode import generate_gcode
+from experiments.motor_control import send_gcode
 
 
 def load_probe_csv(path, *, input_in_inches=False):
@@ -76,19 +78,21 @@ def main():
 
     points = load_probe_csv(csv_path, input_in_inches=input_in_inches)
     result = fit_blade_profile(points)
-    print(f"\nCSV: {csv_path}")
-    print(f"CSV input units: {'inches (converted to mm)' if input_in_inches else 'mm'}")
-    print(f"Smoothing tolerance: +/-{result['smoothing_tolerance_mm']:g} mm in Z")
-    print(f"Overall RMSE: {result['fit_quality']['rmse_mm']:.5f} mm")
-    print(f"Maximum absolute Z residual: {result['fit_quality']['max_absolute_error_mm']:.5f} mm")
-    print(f"Cubic spline sections: {len(result['sections'])}")
-    print('Each section uses Z = a*t^3 + b*t^2 + c*t + d; t = X - section start (mm).')
-    for i, section in enumerate(result['sections'], start=1):
-        start, end = section['x_bounds_mm']
-        coefficients = ', '.join(f'{value:.9g}' for value in section['coefficients'])
-        print(f"Section {i}: X={start:.3f} to {end:.3f} mm; [a, b, c, d]=[{coefficients}]")
-    plot_probe_fit(points, result)
-
+    # print(f"\nCSV: {csv_path}")
+    # print(f"CSV input units: {'inches (converted to mm)' if input_in_inches else 'mm'}")
+    # print(f"Smoothing tolerance: +/-{result['smoothing_tolerance_mm']:g} mm in Z")
+    # print(f"Overall RMSE: {result['fit_quality']['rmse_mm']:.5f} mm")
+    # print(f"Maximum absolute Z residual: {result['fit_quality']['max_absolute_error_mm']:.5f} mm")
+    # print(f"Cubic spline sections: {len(result['sections'])}")
+    # print('Each section uses Z = a*t^3 + b*t^2 + c*t + d; t = X - section start (mm).')
+    # for i, section in enumerate(result['sections'], start=1):
+    #     start, end = section['x_bounds_mm']
+    #     coefficients = ', '.join(f'{value:.9g}' for value in section['coefficients'])
+    #     print(f"Section {i}: X={start:.3f} to {end:.3f} mm; [a, b, c, d]=[{coefficients}]")
+    # plot_probe_fit(points, result)
+    spline = (result['path_points_mm'])
+    generate_gcode(spline, feed_rate=100, filename=project_dir / 'output' / 'blade_profile.gcode')
+    send_gcode(project_dir / 'output' / 'blade_profile.gcode', port="COM5", baud=115200)
 
 if __name__ == '__main__':
     main()
