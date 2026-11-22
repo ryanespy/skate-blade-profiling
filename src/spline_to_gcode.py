@@ -1,7 +1,7 @@
 
 import numpy as np
 
-def generate_gcode(points, feed_rate=100, filename="blade_profile.gcode"):
+def generate_gcode(points, feed_rate=100, filename="blade_profile.gcode", *, end_program=True):
     """
     Convert an Nx2 NumPy array of (X, Z) coordinates
     in millimeters into GRBL-compatible G-code.
@@ -30,7 +30,8 @@ def generate_gcode(points, feed_rate=100, filename="blade_profile.gcode"):
     for x, z in points:
         gcode.append(f"G1 X{x:.4f} Z{z:.4f}")
 
-    gcode.append("M2")       # End program
+    if end_program:
+        gcode.append("M2")   # Only end the program after the final subpath.
 
     with open(filename, "w") as file:
         file.write("\n".join(gcode) + "\n")

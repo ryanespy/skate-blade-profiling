@@ -10,7 +10,7 @@ os.environ['MKL_NUM_THREADS'] = '1'
 import numpy as np
 import matplotlib.pyplot as plt
 
-from main2 import load_probe_csv
+from main_vFinal import load_probe_csv
 from src.raw_line_fit import fit_raw_profile
 
 

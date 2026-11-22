@@ -1,6 +1,7 @@
 """Smooth measured surface points without prescribing blade geometry."""
 
-SMOOTHING_TOLERANCE_MM = 0.05  # Maximum absolute Z deviation at every input point.
+SMOOTHING_TOLERANCE_MM = 0.05  # Maximum absolute Z deviation at retained points.
+NEIGHBOR_TOLERANCE_MM = 0.05
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -11,7 +12,7 @@ def fit_blade_profile(points_mm, *, path_samples=1000):
     """Return the minimum-bending natural cubic spline within the Z tolerance.
 
     Input is an Nx2 array in mm with strictly increasing X. File loading stays
-    with the caller. Every measurement constrains the curve; none are removed.
+    with the caller. Points need Z agreement with at least one immediate neighbor.
     The objective is integral (d²Z/dX²)² dX, not constant circular curvature.
     Position, slope and second derivative are continuous at section joins.
     Tolerance applies at measured X coordinates, not unknown surface locations
@@ -19,7 +20,7 @@ def fit_blade_profile(points_mm, *, path_samples=1000):
 
     Each section describes Z = a*t³ + b*t² + c*t + d, t = X - x_start_mm.
     Coefficients use mm coordinates. The returned spline can be evaluated at
-    arbitrary X within the measured range; extrapolation is disabled.
+    arbitrary X within the retained range; extrapolation is disabled.
     """
     points = np.array(points_mm, dtype=float, copy=True)
     if (points.ndim != 2 or points.shape[1] != 2 or len(points) < 3
@@ -33,11 +34,19 @@ def fit_blade_profile(points_mm, *, path_samples=1000):
     if not isinstance(path_samples, (int, np.integer)) or path_samples < 2:
         raise ValueError('path_samples must be an integer of at least two.')
 
-    x, z = points.T
+    measured_x, measured_z = points.T
+    # Allow for floating-point roundoff at the inclusive thresholds.
+    adjacent_match = np.abs(np.diff(measured_z)) <= NEIGHBOR_TOLERANCE_MM + 1e-12
+    outlier_mask = np.ones(len(points), dtype=bool)
+    outlier_mask[:-1] &= ~adjacent_match
+    outlier_mask[1:] &= ~adjacent_match
+    x, z = points[~outlier_mask].T
+    if len(x) < 2:
+        raise ValueError('Outlier filtering left fewer than two points for the spline.')
     # Normalize X and remove a straight baseline for numerical conditioning.
     u = (x - x[0]) / (x[-1] - x[0])
     baseline = z[0] + u * (z[-1] - z[0])
-    if tolerance == 0:
+    if len(x) == 2 or tolerance == 0:
         fitted_z = z.copy()
     else:
         values = (z - baseline) / tolerance
@@ -65,7 +74,9 @@ def fit_blade_profile(points_mm, *, path_samples=1000):
         fitted_z = np.clip(fitted_z, z - tolerance, z + tolerance)
 
     spline = CubicSpline(x, fitted_z, bc_type='natural', extrapolate=False)
-    residuals = z - spline(x)
+    predicted_z = spline(measured_x)
+    all_residuals = measured_z - predicted_z
+    residuals = all_residuals[~outlier_mask]
     if np.max(np.abs(residuals)) > tolerance + 1e-10:
         raise RuntimeError('Smoothed curve exceeded the configured Z tolerance.')
     # Include every section boundary in the sampled path.
@@ -80,9 +91,10 @@ def fit_blade_profile(points_mm, *, path_samples=1000):
     return {
         'status': 'smoothed',
         'measured_points_mm': points,
-        'predicted_points_mm': np.column_stack((x, fitted_z)),
+        'predicted_points_mm': np.column_stack((measured_x, predicted_z)),
         'path_points_mm': np.column_stack((path_x, spline(path_x))),
-        'residuals_z_mm': residuals,
+        'residuals_z_mm': all_residuals,
+        'outlier_mask': outlier_mask,
         'fit_quality': {
             'rmse_mm': float(np.sqrt(np.mean(residuals ** 2))),
             'max_absolute_error_mm': float(np.max(np.abs(residuals))),

@@ -17,13 +17,11 @@ Below is the set-up of the folders in this git, so hopefully we can try to keep 
 skate-blade-profiling/
 
 README.md (project overview description)
+    
+  hardware/ (probing circuit completion code)
   
-  docs/ (requirements and research)
+  experiments/ (probing procedures and software)
   
-  hardware/ (sensor setup and CAD)
+  src/ (processing code)
   
-  experiments/ (test procedures and results)
-  
-  src/ (future processing code)
-  
-  tests/ (future validation code)
+  tests/ (test cases)
