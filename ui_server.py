@@ -10,9 +10,9 @@ it calls needs what main_vFinal.py already needs (numpy, scipy, pyserial, matplo
 
 The page never talks to GRBL. It sends five commands and reads one status:
 
-    POST /api/probe/start     home, probe, fit           (CONTINUE on ATTACH THE PROBE)
+    POST /api/probe/start     home, probe, fit           (START PROBING on ATTACH THE PROBE)
     POST /api/probe/cancel    feed hold, end the run     (CANCEL while probing)
-    POST /api/grind/start     {"passes": N}              (CONTINUE on SELECT CYCLES)
+    POST /api/grind/start     {"passes": N}              (START GRINDING on SELECT CYCLES)
     POST /api/grind/stop      feed hold, end the run     (STOP while grinding)
     POST /api/reset           end whatever is running    (returning home)
     GET  /api/state           everything the screen draws

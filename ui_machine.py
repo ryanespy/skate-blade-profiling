@@ -6,7 +6,7 @@ main_vFinal.py` calls it, so the wheel offsets and feeds are still set in that o
 While it runs, three things it reaches for are answered by the screen instead:
 
     plot_probe_fit(points, fit)           -> the points and fitted curve go to REVIEW THE PROFILE
-    input('Execute ... path? [Y/n]: ')    -> waits for CONTINUE on SELECT CYCLES ('n' if the operator leaves)
+    input('Execute ... path? [Y/n]: ')    -> waits for START GRINDING on SELECT CYCLES ('n' if the operator leaves)
     input('How many cutting passes? ...') -> the number chosen on SELECT CYCLES
 
 and ProbeController is subclassed so every probe touch and every grinding pass is reported

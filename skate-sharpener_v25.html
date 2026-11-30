@@ -1208,7 +1208,7 @@ function renderState() {
       break;
     case 'attachProbe':
       setButton($('back'), 'BACK', navigateBack, 'muted');
-      setButton(primary, 'CONTINUE', startScan, 'accept');
+      setButton(primary, 'START PROBING', startScan, 'accept');
       break;
     case 'scanning':
       setButton(secondary, 'CANCEL SCAN', () => cancelScan(), 'muted', 'CANCEL');
@@ -1231,7 +1231,7 @@ function renderState() {
     case 'selectCycles':
       updatePassControls();
       setButton($('back'), 'BACK', navigateBack, 'muted');
-      setButton(primary, 'CONTINUE', startGrinding, 'accept');
+      setButton(primary, 'START GRINDING', startGrinding, 'accept');
       primary.disabled = !profileApproved || probeAttached || !housingClosed || !cyclesAllowed();
       break;
     case 'grinding':
