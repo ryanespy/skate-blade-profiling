@@ -1,0 +1,1709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>RED · Skate Sharpener · v25 · Pi</title>
+<style>
+
+
+:root { color-scheme: light; --screen:#fff; --pale:#20231f; --muted:#656b62; --violet:#858b81; --blue:#20231f; --brand:#e9161e; --action-ink:#fff; --corner-ratio:.28; --corner-panel:32px; --corner-screen:0px; --mint:var(--brand); --red:var(--brand); }
+* { box-sizing:border-box; }
+html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--screen); }
+body { font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+#screen { position:absolute; top:50%; left:50%; width:1024px; height:600px; transform:translate(-50%,-50%) scale(var(--scale,1)); overflow:hidden; border-radius:var(--corner-screen); background:var(--screen); border:0; box-shadow:none; color:var(--pale); user-select:none; }
+#stageSvg { display:block; width:100%; height:100%; touch-action:none; }
+#brandHome { position:absolute; left:50%; top:50%; width:560px; height:208px; transform:translate(-50%,-50%); pointer-events:none; }
+#redLogo { position:relative; width:100%; height:100%; }
+#redLogo>svg { position:absolute; inset:0; width:100%; height:100%; }
+.brand-outline { opacity:0; animation:brand-trace 1.6s cubic-bezier(.2,.7,.2,1) both; }
+.brand-fill { animation:brand-fill 1.6s cubic-bezier(.2,.7,.2,1) both; }
+#screen.is-home header,#screen.is-home #actions { display:none; }
+#homeTap { position:absolute; inset:0; z-index:10; cursor:pointer; touch-action:manipulation; }
+#homeTap:focus-visible { outline:3px solid var(--brand); outline-offset:-14px; border-radius:var(--corner-screen); }
+@keyframes brand-trace { 0% { clip-path:inset(0 100% 0 0); opacity:0; } 12% { opacity:1; } 65% { clip-path:inset(0); opacity:1; } 100% { clip-path:inset(0); opacity:0; } }
+@keyframes brand-fill { 0%,34% { clip-path:inset(0 100% 0 0); opacity:0; } 50% { opacity:1; } 100% { clip-path:inset(0); opacity:1; } }
+header { position:absolute; top:66px; left:48px; width:928px; text-align:center; pointer-events:none; }
+h1 { margin:0; height:52px; color:var(--blue); font-weight:900; line-height:52px; }
+h1 svg { display:inline-block; width:auto; max-width:880px; height:44px; vertical-align:top; }
+h1.original-type { font-family:"MD Thermochrome",sans-serif; font-size:50px; font-weight:900; font-synthesis:none; white-space:nowrap; }
+h1.red { color:var(--red); } h1.mint { color:var(--mint); }
+#instruction { margin:0; }
+button { --ink:var(--blue); --control-height:64px; --control-radius:calc(var(--control-height)*var(--corner-ratio)); display:grid; place-items:center; min-height:64px; padding:0 16px; background:#f7f8f5; border:2px solid var(--ink); border-radius:var(--control-radius); color:var(--ink); font-family:inherit; font-size:24px; font-weight:600; line-height:1; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:background .16s,border-color .16s; }
+button svg { display:block; width:100%; height:34px; pointer-events:none; }
+.display-action { display:block; font-family:"MD Thermochrome",sans-serif; font-size:32px; line-height:1.1; font-weight:600; font-synthesis:none; white-space:nowrap; pointer-events:none; }
+button[hidden],[hidden] { display:none !important; }
+button:hover:not(:disabled) { background:color-mix(in srgb,var(--ink) 12%,transparent); }
+button:focus-visible { outline:3px solid var(--ink); outline-offset:5px; }
+button:active:not(:disabled) { background:color-mix(in srgb,var(--ink) 20%,transparent); }
+button:disabled { opacity:.3; cursor:default; }
+button.accept { --ink:var(--action-ink); background:var(--brand); border-color:var(--brand); }
+button.accept:hover:not(:disabled),button.stop:hover:not(:disabled) { background:var(--brand); border-color:var(--brand); filter:brightness(.95); }
+button.accept:active:not(:disabled) { background:var(--brand); filter:brightness(.9); }
+button.muted { --ink:#454b41; border-color:#a9aea4; background:transparent; }
+button.stop { --ink:var(--action-ink); display:flex; align-items:center; justify-content:center; gap:14px; background:var(--brand); border-color:var(--brand); }
+button.stop::before { content:""; width:14px; height:14px; background:currentColor; }
+button.stop svg { width:96px; height:32px; }
+#navigation { position:absolute; left:24px; top:24px; display:flex; gap:10px; }
+#navigation button { --control-height:48px; width:48px; min-height:48px; padding:8px; border-color:transparent; --ink:var(--muted); }
+#navigation button svg { width:27px; height:27px; }
+/* Shown only when the screen is not driving the real machine. */
+#modeTag { position:absolute; right:48px; top:38px; margin:0; color:var(--muted); font-size:14px; font-weight:600; letter-spacing:.14em; line-height:20px; pointer-events:none; }
+#screen.is-home #modeTag { display:none; }
+/* A command is on its way to the machine; touches are ignored until it answers. */
+#screen.is-waiting button { opacity:.45; }
+/* Every forward action uses this same touch target in every step. */
+#actions { position:absolute; inset:0; pointer-events:none; }
+#actions button { position:absolute; top:512px; height:64px; pointer-events:auto; }
+#primary { left:752px; width:224px; }
+#secondary,#back { left:48px; width:224px; }
+.wheel-actions #secondary { width:248px; }
+#passSettings { position:absolute; left:48px; top:144px; width:928px; height:304px; }
+#passSettings label { margin:0; }
+.pass-controls { position:absolute; inset:0; display:grid; grid-template-columns:100px 140px 272px 140px 100px; align-items:center; justify-content:center; gap:32px; }
+.pass-controls button { --control-height:140px; width:140px; height:140px; min-height:140px; padding:0; border-radius:50%; corner-shape:round; --ink:var(--pale); border-color:#b9beb4; background:#f9faf780; font-weight:400; }
+.pass-controls button.cycle-step-five { --control-height:100px; width:100px; height:100px; min-height:100px; }
+.pass-controls button svg { width:80px; height:48px; }
+.pass-controls button.cycle-step-five svg { width:72px; height:43px; }
+#passCount { display:block; width:272px; height:208px; }
+#passCount svg { width:100%; height:100%; }
+#prepareControls { position:absolute; inset:0; pointer-events:none; }
+.prepare-item { position:absolute; top:166px; width:448px; height:312px; text-align:left; background:#ffffff45; border:1px solid #ffffffc7; border-radius:var(--corner-panel); transition:background .2s,border-color .2s; }
+#prepareProbeStep { left:48px; }
+#prepareHousingStep { left:528px; }
+.prepare-item.is-active { background:#ffffff80; border-color:#d4d9cf; }
+.prepare-item.is-confirmed { background:#e5e9e140; }
+.prepare-visual { position:absolute; left:calc(50% - 180px); top:56px; width:360px; height:166px; overflow:visible; }
+.prepare-visual .confirmation-check { display:none; }
+.prepare-item button { position:absolute; top:224px; left:24px; width:calc(100% - 48px); height:64px; pointer-events:auto; }
+.prepare-item button.is-confirmed:disabled { opacity:1; background:#e0e3dc; border-color:#c1c7bb; --ink:#454b41; }
+.prepare-item button.is-confirmed { display:flex; justify-content:center; align-items:center; gap:14px; }
+.prepare-item button.is-confirmed::before { content:""; width:16px; height:9px; flex:none; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-3px) rotate(-45deg); }
+.prepare-item button.is-confirmed svg { width:224px; flex:0 1 224px; }
+#wheelPicker { position:absolute; inset:0; pointer-events:none; }
+#wheelPicker label { position:absolute; left:312px; top:374px; width:400px; font-size:20px; font-weight:500; line-height:24px; text-align:center; }
+#wheelPicker .picker-controls { position:absolute; left:386px; top:408px; width:252px; height:88px; pointer-events:auto; }
+#hollowValue { display:block; width:252px; height:88px; padding:0; background:transparent; }
+#hollowValue svg { display:block; width:100%; height:100%; pointer-events:none; }
+.picker-number { animation:size-in .13s ease-out; }
+@keyframes size-in { from { opacity:.55; } to { opacity:1; } }
+#wheelStatus { position:absolute; left:328px; top:532px; width:400px; display:flex; align-items:center; justify-content:center; gap:11px; color:var(--muted); font-size:18px; line-height:24px; font-weight:500; }
+.wheel-status-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+#wheelStatus.waiting .wheel-status-dot { background:var(--brand); animation:wheel-wait 2.4s ease-in-out infinite; }
+@keyframes wheel-wait { 0%,100% { opacity:.45; } 50% { opacity:1; } }
+.wheel-visual.is-installed .wheel-disk { filter:drop-shadow(0 0 10px #e9161e33) drop-shadow(0 0 24px #e9161e22); animation:wheel-confirmed-glow .6s ease-out both; }
+@keyframes wheel-confirmed-glow { from { filter:drop-shadow(0 0 0 #e9161e00) drop-shadow(0 0 0 #e9161e00); } to { filter:drop-shadow(0 0 10px #e9161e33) drop-shadow(0 0 24px #e9161e22); } }
+#hollowModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#20231f12; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.hollow-dialog { width:700px; padding:24px; border:1.5px solid #ffffffc7; border-radius:var(--corner-panel); background:#f7f8f5ed; box-shadow:0 18px 55px #20231f18,inset 0 1px 0 #ffffffc7; animation:modal-in .18s ease-out; }
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .hollow-dialog { background:linear-gradient(135deg,#ffffffed,#f3f6efe6); -webkit-backdrop-filter:blur(22px) saturate(1.1); backdrop-filter:blur(22px) saturate(1.1); } }
+@keyframes modal-in { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+.hollow-dialog-top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:24px; }
+#hollowDialogTitle { margin:0; height:40px; line-height:40px; }
+#hollowDialogTitle svg { display:block; width:auto; max-width:550px; height:36px; }
+#hollowDialogTitle.original-type { font-family:"MD Thermochrome",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; white-space:nowrap; }
+.hollow-dialog p { font-size:18px; color:var(--muted); margin:0; }
+#closeHollow { width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff70; border-radius:50%; background:#ffffff45; font-size:28px; font-weight:300; }
+#hollowChoices { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+#hollowChoices button { --control-height:88px; min-height:88px; padding:0 6px; background:#ffffff18; border:1.5px solid #aeb7a86b; }
+#hollowChoices button svg { width:100%; height:82px; }
+#hollowChoices button:hover { border-color:var(--pale); background:#ffffff70; }
+#hollowChoices button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:var(--action-ink); }
+#screen.is-celebrating #title:not([hidden]) { animation:completion-title .35s ease-out both; }
+@keyframes completion-title { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@supports (corner-shape:superellipse(1.5)) { #screen,#homeTap,.hollow-dialog,.prepare-item,#passSettings,button:not(#closeHollow):not(.cycle-step) { corner-shape:superellipse(1.5); } }
+.rotary { cursor: grab; }
+.dragging .rotary { cursor: grabbing; }
+.probe-insert-piece { transform: translateY(30px); animation: probe-insert 2.8s cubic-bezier(.4,0,.2,1) infinite; }
+.probe-mount-halo { opacity: .12; animation: probe-mount-halo 2.8s ease-in-out infinite; }
+@keyframes probe-insert {
+  0%,12% { transform: translateY(0); opacity: 1; }
+  22% { transform: translateY(-4px); opacity: 1; }
+  58%,76% { transform: translateY(30px); opacity: 1; }
+  86% { transform: translateY(30px); opacity: 0; }
+  87% { transform: translateY(0); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes probe-mount-halo { 0%,25%,100% { opacity: .035; } 58%,76% { opacity: .14; } }
+.probe-remove-piece { transform: translateY(0); opacity: 1; animation: probe-remove 2.8s cubic-bezier(.4,0,.2,1) infinite; }
+.probe-removal .probe-mount-halo { animation-name: probe-remove-halo; }
+@keyframes probe-remove {
+  0%,14% { transform: translateY(30px); opacity: 1; }
+  58%,76% { transform: translateY(0); opacity: 1; }
+  86% { transform: translateY(0); opacity: 0; }
+  87% { transform: translateY(30px); opacity: 0; }
+  100% { transform: translateY(30px); opacity: 1; }
+}
+@keyframes probe-remove-halo { 0%,14%,100% { opacity: .14; } 58%,86% { opacity: .035; } }
+.housing-guide { animation: housing-reveal .22s ease-out both; }
+.housing-lid { transform-origin: 690px 586px; transform: rotate(0deg); }
+.housing-guide:not(.is-closed) .housing-lid { animation: housing-close 2.8s ease-in-out infinite; }
+@keyframes housing-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes housing-close {
+  0%,18% { transform: rotate(-24deg); opacity: 1; }
+  58%,78% { transform: rotate(0deg); opacity: 1; }
+  86% { transform: rotate(0deg); opacity: 0; }
+  87% { transform: rotate(-24deg); opacity: 0; }
+  100% { transform: rotate(-24deg); opacity: 1; }
+}
+.probe-removal.is-removed .probe-remove-piece { animation:none; transform:translateY(0); opacity:.5; }
+.probe-removal.is-removed .probe-mount-halo { animation:none; opacity:.035; }
+.housing-guide.is-pending .housing-lid { animation:none; transform:rotate(-24deg); }
+
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+
+<symbol id="i-seat" viewBox="0 0 32 32"><path d="M5 18v9h16M24 6 12 18m0-8v8h8M8 23h5"/></symbol>
+<symbol id="i-level" viewBox="0 0 32 32"><rect x="3.5" y="11" width="25" height="10" rx="5"/><path d="M11 7v3m10-3v3m-10 12v3m10-3v3"/><circle cx="16" cy="16" r="2.5"/></symbol>
+<symbol id="i-turn" viewBox="0 0 32 32"><path d="M24 11a9 9 0 1 0 .8 8m-.8-14v6h-6"/><circle cx="16" cy="17" r="2.6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 32 32"><rect x="7" y="14" width="18" height="13" rx="3"/><path d="M11 14V9a5 5 0 0 1 10 0v5m-5 5v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 32 32"><path d="m6 16 7 7L26 9"/></symbol>
+<symbol id="i-next" viewBox="0 0 32 32"><path d="M5 16h21m-8-8 8 8-8 8"/></symbol>
+<symbol id="i-back" viewBox="0 0 32 32"><path d="M27 16H6m8-8-8 8 8 8"/></symbol>
+<symbol id="i-retry" viewBox="0 0 32 32"><path d="M7 12a10 10 0 1 1-.6 7M6 6v7h7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 32 32" stroke-width="1.08">
+  <circle cx="16" cy="16" r="15.25"/>
+  <path d="M3.5 16h12.5" opacity=".45"/>
+  <path d="M18.7 27.5 16 16l6.8 3.7"/>
+</symbol>
+<symbol id="i-pass" viewBox="0 0 32 32" stroke-width="1.2" stroke-linejoin="miter">
+  <path d="M11 1.5h11v29H11z"/>
+  <path d="m11 14.4-2.7 4.5h5.4Z" fill="var(--mint)" stroke="none"/>
+</symbol>
+<symbol id="i-pause" viewBox="0 0 32 32"><path d="M12 7v18m8-18v18"/></symbol>
+<symbol id="i-play" viewBox="0 0 32 32"><path d="m12 7 14 9-14 9z"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 32 32"><rect x="7" y="14" width="18" height="13" rx="3"/><path d="M11 14V9a5 5 0 0 1 10 0m-5 10v3"/></symbol>
+<symbol id="i-swap" viewBox="0 0 32 32"><path d="M7 18v9h17m-9-9L26 7m-8 0h8v8"/></symbol>
+
+<symbol id="i-home" viewBox="0 0 32 32"><path d="m4 15 12-10 12 10m-20-3v15h16V12m-12 15v-9h8v9"/></symbol>
+<symbol id="i-hone" viewBox="0 0 32 32"><path d="M4 23h24M4 27h24M9 20 22 6l5 5-12 13M24 4l2-2m4 8 2-2"/></symbol>
+<symbol id="i-lid" viewBox="0 0 32 32"><path d="M3 21h26v6H3zm0-4V6l22 9m-11-8 5 6m-5 0h5V8"/></symbol>
+</defs></svg>
+<main id="screen" aria-label="Figure skate sharpener prototype">
+  <svg id="stageSvg" viewBox="0 0 1024 600" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <g id="bladeGraphic"></g><g id="stageOverlay"></g>
+  </svg>
+  <div id="brandHome" hidden>
+    <div id="redLogo" role="img" aria-label="RED, with a figure skate blade beneath the letters">
+      <svg class="brand-outline" viewBox="-3 -3 966 363" aria-hidden="true">
+        <defs><path id="redArtwork" fill-rule="evenodd" d="     M0 1 H211     C272 1 304 24 304 68     C304 109 275 131 231 140     C262 146 279 165 298 195     L330 246 V1 H610 V54 H435 V94 H598 V144 H435 V193 H647 V1 H815     C912 1 960 44 960 126     C960 166 950 195 927 216     C915 227 923 239 940 249     L959 262 945 265 943 276 936 279 937 286 930 290 930 297 921 300 920 306 913 309 914 316 904 320 904 331 885 327     C819 342 711 352 582 355     C383 361 175 354 0 341     C0 316 7 302 27 298     L93 289     C130 284 159 255 162 222     C166 181 151 150 119 150     H104 V250 H0 Z      M104 51 V101 H151     C183 101 199 94 199 76     C199 59 183 51 154 51 Z      M752 58 V193 H796     C839 193 854 173 854 125     C854 79 839 58 793 58 Z      M201 251     C209 275 221 287 247 287     H562     C589 287 598 276 604 251 Z      M678 250     C686 274 697 286 720 286     C761 286 813 284 842 277     C857 271 864 259 869 243     C852 248 835 250 816 250 Z"/></defs>
+        <use href="#redArtwork" fill="none" stroke="var(--brand)" stroke-width="3.4"/>
+      </svg>
+      <svg class="brand-fill" viewBox="-3 -3 966 363" aria-hidden="true">
+        <use href="#redArtwork" fill="var(--brand)"/>
+      </svg>
+    </div>
+  </div>
+  <nav id="navigation" aria-label="Procedure navigation">
+    <button id="home" aria-label="Return home or leave sharpening">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg>
+    </button>
+  </nav>
+  <p id="modeTag" hidden></p>
+  <header><h1 id="title"></h1><p id="instruction" class="sr"></p></header>
+  <div id="passSettings" hidden>
+    <label id="passesLabel" class="sr">CYCLES</label>
+    <div class="pass-controls">
+      <button id="minusFive" class="cycle-step cycle-step-five" aria-label="Decrease sharpening cycles by 5">−5</button>
+      <button id="minus" class="cycle-step" aria-label="Decrease sharpening cycles by 1">−1</button>
+      <output id="passCount" aria-live="polite" aria-labelledby="passesLabel"></output>
+      <button id="plus" class="cycle-step" aria-label="Increase sharpening cycles by 1">+1</button>
+      <button id="plusFive" class="cycle-step cycle-step-five" aria-label="Increase sharpening cycles by 5">+5</button>
+    </div>
+  </div>
+  <section id="wheelPicker" aria-label="Choose wheel hollow" hidden>
+    <label id="hollowLabel">INSTALLED WHEEL · RADIUS OF HOLLOW</label>
+    <div class="picker-controls">
+      <output id="hollowValue" aria-live="polite"></output>
+    </div>
+  </section>
+  <div id="wheelStatus" role="status" hidden><span class="wheel-status-dot" aria-hidden="true"></span><span id="wheelStatusLabel">WAITING FOR WHEEL CHANGE</span></div>
+  <section id="prepareControls" aria-label="Prepare for grinding" hidden>
+    <div id="prepareProbeStep" class="prepare-item" role="group" aria-label="Remove probe"><svg id="prepareProbeVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmProbeRemoval" type="button" hidden></button></div>
+    <div id="prepareHousingStep" class="prepare-item" role="group" aria-label="Close housing"><svg id="prepareHousingVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmHousing" type="button" hidden></button></div>
+  </section>
+  <div id="actions"><button id="back" hidden></button><button id="secondary" hidden></button><button id="primary"></button></div>
+  <div id="processInfo" class="sr" role="progressbar" aria-label="Probing progress" aria-valuemin="0" aria-valuemax="100" hidden></div>
+  <div id="homeTap" role="button" tabindex="0" aria-label="Begin grinding. Tap anywhere to continue." hidden></div>
+  <div id="hollowModal" hidden>
+    <section class="hollow-dialog" role="dialog" aria-modal="true" aria-labelledby="hollowDialogTitle">
+      <div class="hollow-dialog-top">
+        <h2 id="hollowDialogTitle">Select wheel size</h2>
+        <button id="closeHollow" type="button" aria-label="Close wheel size choices">×</button>
+      </div>
+      <div id="hollowChoices"></div>
+    </section>
+  </div>
+  <div id="live" class="sr" aria-live="polite"></div>
+</main>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const screen = $('screen');
+const stageSvg = $('stageSvg');
+const stageOverlay = $('stageOverlay');
+const primary = $('primary');
+const secondary = $('secondary');
+const C = {
+  pale: '#20231f', low: '#a4aaa0', violet: '#777e72',
+  blue: '#252a22', mint: '#e9161e', red: '#e9161e', black: '#fff',
+  blade: '#b9bcba', softRed: '#efc8c5'
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Enabled by the assembler only when both original font files are available.
+const originalDisplayFont = false;
+const BLADE_SCALE = .8;
+const BLADE_OFFSET_X = -88;
+const BLADE_OFFSET_Y = 82;
+const bladeTransform = 'translate(' + BLADE_OFFSET_X + ' ' + BLADE_OFFSET_Y + ') scale(' + BLADE_SCALE + ')';
+const atBladeHeight = content => '<g transform="' + bladeTransform + '">' + content + '</g>';
+const strokeScale = 1.23;
+// Timings and cycle limits of the stand-alone demo only. On the machine, the times are
+// whatever the run takes and the limits come from PASSES in ui_machine.py.
+const scanDuration = 4400;
+const demoPassDuration = 1000;
+const demoPassLimits = { min: 1, max: 60, default: 20 };
+const hollowOptions = ['3/8', '7/16', '1/2', '9/16', '5/8', '3/4', '7/8', '1'];
+const clampLockDuration = reduceMotion ? 180 : 850;
+
+
+const clamp=(n,l=0,h=1)=>Math.min(h,Math.max(l,n));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>1-Math.pow(1-clamp(t),3);
+const p2=n=>String(n).padStart(2,'0');
+const pol=(x,y,r,a)=>[x+r*Math.cos(a*Math.PI/180),y+r*Math.sin(a*Math.PI/180)];
+const arc=(x,y,r,a,b)=>{let p=pol(x,y,r,a),q=pol(x,y,r,b);return 'M'+p.join(' ')+'A'+r+' '+r+' 0 '+(b-a>180?1:0)+' 1 '+q.join(' ')};
+const icon=(name)=>'<svg class="svg-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const glyph=(name,x,y,w,color)=>'<use href="#i-'+name+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" fill="none" stroke="'+color+'" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>';
+const line=(x1,y1,x2,y2,stroke=C.low,width=1,more='')=>path('M'+x1+' '+y1+'L'+x2+' '+y2,stroke,width,'none',more);
+const point=(x,y,r,fill,stroke='none',width=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(width*strokeScale)+'"/>';
+const path=(d,stroke=C.low,width=1,fill='none',more='')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(width*strokeScale)+'" stroke-linecap="round" stroke-linejoin="round" '+more+'/>';
+// Toe at left. The lower edge of the outline is also the scan and grinding reference.
+const rocker = [
+  [[317, 364], [362, 376], [438, 381], [526, 383]],
+  [[526, 383], [714, 391], [991, 392], [1161, 389]],
+  [[1161, 389], [1202, 388], [1243, 386], [1270, 384]]
+];
+const GRIND_X1 = 346;
+const GRIND_X2 = 1244;
+
+const bladeOutline = [
+  'M230 299 C247 291 255 261 273 238 C292 211 322 205 360 204',
+  'C429 201 542 201 605 205 C626 207 647 214 647 224',
+  'C646 235 629 242 613 244 L615 263',
+  'C617 297 639 319 680 325 C731 333 885 333 998 328',
+  'C1044 326 1071 309 1077 281 L1081 251',
+  'C1062 246 1050 240 1050 232 C1050 223 1073 220 1094 220',
+  'L1152 222 C1174 222 1191 229 1189 238',
+  'C1187 245 1173 251 1156 254 L1157 276',
+  'C1157 303 1176 320 1204 326 C1243 332 1270 345 1270 364 L1270 384',
+  // Reverse the same Bézier controls used for the rocker measurement.
+  ...[...rocker].reverse().map((segment) => 'C' + segment.slice(0, 3).reverse().flat().join(' ')),
+  'L307 371 L304 359 L293 365 L292 352 L281 358 L280 345',
+  'L269 350 L268 337 L258 342 L258 329 L248 333 L248 320',
+  'L238 323 L239 310 L229 312 Z'
+].join(' ');
+
+const bladeDetails = [
+  // The opening under the forefoot mounting plate distinguishes it from a hockey runner.
+  'M321 244 C358 246 451 249 506 243 C495 260 498 277 515 290 C503 309 477 316 429 318 C369 321 322 314 312 297 C302 281 307 258 321 244 Z',
+  'M289 226 C330 213 561 211 614 217 C625 218 633 221 636 224',
+  'M1062 232 C1081 227 1157 227 1178 234'
+];
+
+// Five-by-seven square-pixel numerals match the reference's compact bitmap grid.
+// Cells retain a small gap; their actual ink bounds control readout centering.
+const numeralPixelPitch = 100 / 6.86;
+const numeralPixelSize = numeralPixelPitch * .86;
+const numeralGap = numeralPixelPitch * .85;
+const numeralBitmaps = {
+  '0': ['01110','10001','10011','10101','11001','10001','01110'],
+  '1': ['00100','01100','00100','00100','00100','00100','01110'],
+  '2': ['01110','10001','00001','00010','00100','01000','11111'],
+  '3': ['01110','10001','00001','00110','00001','10001','01110'],
+  '4': ['00010','00110','01010','10010','11111','00010','00010'],
+  '5': ['11111','10000','11110','00001','00001','10001','01110'],
+  '6': ['01110','10001','10000','11110','10001','10001','01110'],
+  '7': ['11111','00001','00010','00100','01000','01000','01000'],
+  '8': ['01110','10001','10001','01110','10001','10001','01110'],
+  '9': ['01110','10001','10001','01111','00001','10001','01110'],
+  ':': ['0','0','1','0','1','0','0'],
+  '.': ['0','0','0','0','0','0','1'],
+  '/': ['001','001','010','010','010','100','100'],
+  '%': ['11001','11010','00010','00100','01000','01011','10011'],
+  '+': ['00000','00100','00100','11111','00100','00100','00000'],
+  '-': ['00000','00000','00000','11111','00000','00000','00000'],
+  '°': ['010','101','010','000','000','000','000'],
+  '′': ['01','01','10','00','00','00','00'],
+  '″': ['01001','01001','10010','00000','00000','00000','00000'],
+  ' ': ['000','000','000','000','000','000','000']
+};
+numeralBitmaps['−'] = numeralBitmaps['-'];
+numeralBitmaps["'"] = numeralBitmaps['′'];
+numeralBitmaps['"'] = numeralBitmaps['″'];
+const readoutGlyphs = Object.fromEntries(Object.entries(numeralBitmaps).map(([character, rows]) =>
+  [character, [rows[0].length * numeralPixelPitch, rows]]));
+const numeralPixels = Object.fromEntries(Object.entries(numeralBitmaps).map(([character, rows]) =>
+  [character, rows.flatMap((row, rowIndex) => [...row].flatMap((cell, columnIndex) =>
+    cell === '1' ? [[columnIndex * numeralPixelPitch, rowIndex * numeralPixelPitch]] : []))]));
+
+function numeralInkBounds(value) {
+  let offset = 0;
+  let left = Infinity;
+  let right = -Infinity;
+  for (const character of String(value)) {
+    for (const [x] of numeralPixels[character] ?? []) {
+      left = Math.min(left, offset + x);
+      right = Math.max(right, offset + x + numeralPixelSize);
+    }
+    offset += (readoutGlyphs[character]?.[0] ?? readoutGlyphs[' '][0]) + numeralGap;
+  }
+  return Number.isFinite(left) ? { left, width: right - left } : { left: 0, width: 0 };
+}
+
+function digitWidth(value, height) {
+  return numeralInkBounds(value).width * height / 100;
+}
+
+function digitRun(value, x, y, height, color, anchor = 'middle') {
+  const characters = [...String(value)];
+  if (!characters.length) return '';
+  const bounds = numeralInkBounds(value);
+  const width = bounds.width * height / 100;
+  const alignedLeft = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2;
+  const left = alignedLeft - bounds.left * height / 100;
+  let offset = 0;
+  const glyphs = characters.map(character => {
+    const glyph = readoutGlyphs[character] ?? readoutGlyphs[' '];
+    const pixels = (numeralPixels[character] ?? []).map(([px, py]) =>
+      '<rect x="' + (offset + px).toFixed(3) + '" y="' + py.toFixed(3) +
+      '" width="' + numeralPixelSize.toFixed(3) + '" height="' + numeralPixelSize.toFixed(3) + '"/>').join('');
+    offset += glyph[0] + numeralGap;
+    return pixels;
+  }).join('');
+  return '<g aria-hidden="true" class="dot-readout pixel-readout" transform="translate(' + left + ' ' +
+    (y - height) + ') scale(' + height / 100 + ')" fill="' + color + '" stroke="none">' + glyphs + '</g>';
+}
+// Capsule rows and round vertical points follow the display lettering reference.
+// Metadata exposes the Black width for callers that inspect glyph bounds directly.
+const wordGlyphs = {
+  A: [21, ['01110','10001','10001','11111','10001','10001','10001']],
+  B: [21, ['11110','10001','10001','11110','10001','10001','11110']],
+  C: [21, ['01111','10000','10000','10000','10000','10000','01111']],
+  D: [21, ['11110','10001','10001','10001','10001','10001','11110']],
+  E: [21, ['11111','10000','10000','11110','10000','10000','11111']],
+  F: [21, ['11111','10000','10000','11110','10000','10000','10000']],
+  G: [21, ['01111','10000','10000','10111','10001','10001','01111']],
+  H: [21, ['10001','10001','10001','11111','10001','10001','10001']],
+  I: [5, ['1','1','1','1','1','1','1']],
+  J: [21, ['00001','00001','00001','00001','10001','10001','01110']],
+  K: [21, ['10001','10010','10100','11000','10100','10010','10001']],
+  L: [21, ['10000','10000','10000','10000','10000','10000','11111']],
+  M: [29, ['1000001','1100011','1010101','1001001','1000001','1000001','1000001']],
+  N: [21, ['10001','11001','11001','10101','10011','10011','10001']],
+  O: [21, ['01110','10001','10001','10001','10001','10001','01110']],
+  P: [21, ['11110','10001','10001','11110','10000','10000','10000']],
+  Q: [21, ['01110','10001','10001','10001','10101','10010','01101']],
+  R: [21, ['11110','10001','10001','11110','10100','10010','10001']],
+  S: [21, ['01111','10000','10000','01110','00001','00001','11110']],
+  T: [21, ['11111','00100','00100','00100','00100','00100','00100']],
+  U: [21, ['10001','10001','10001','10001','10001','10001','01110']],
+  V: [21, ['10001','10001','10001','10001','01010','01010','00100']],
+  W: [29, ['1000001','1000001','1000001','1001001','1001001','1010101','0100010']],
+  X: [21, ['10001','10001','01010','00100','01010','10001','10001']],
+  Y: [21, ['10001','10001','01010','00100','00100','00100','00100']],
+  Z: [21, ['11111','00001','00010','00100','01000','10000','11111']]
+};
+
+const wordCapHeight = 29;
+const wordDotPitch = 4;
+const wordLetterGap = 3.2;
+const wordLayoutGap = 4;
+const wordWeights = { black: 3.1, bold: 2.75, semibold: 2.35, regular: 1.35, light: .9, thin: .4 };
+
+function svgText(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function wordGlyphWidth(character, radius) {
+  const glyph = wordGlyphs[character] ?? wordGlyphs['?'];
+  return glyph[1].length ? (glyph[1][0].length - 1) * wordDotPitch + radius * 2 : glyph[0];
+}
+
+function wordWidth(word, scale = 1, weight = 'black', gap = wordLetterGap) {
+  const characters = [...String(word).toUpperCase()];
+  if (!characters.length) return 0;
+  const radius = wordWeights[weight] ?? wordWeights.black;
+  return (characters.reduce((width, character) => width + wordGlyphWidth(character, radius), 0) +
+    gap * (characters.length - 1)) * scale;
+}
+
+function drawWord(word, centerX, top, scale, color, weight = 'black') {
+  const characters = [...String(word).toUpperCase()];
+  if (!characters.length) return '';
+  const radius = wordWeights[weight] ?? wordWeights.black;
+  const rowPitch = (wordCapHeight - radius * 2) / 6;
+  const left = centerX - wordWidth(word, scale, weight) / 2;
+  let offset = 0;
+  const shapes = characters.map(character => {
+    const [, rows] = wordGlyphs[character] ?? wordGlyphs['?'];
+    const glyph = rows.map((row, rowIndex) => [...row.matchAll(/1+/g)].map(run => {
+      const x = offset + run.index * wordDotPitch;
+      const y = rowIndex * rowPitch;
+      if (run[0].length === 1) {
+        return '<circle cx="' + (x + radius) + '" cy="' + (y + radius) + '" r="' + radius + '"/>';
+      }
+      const width = (run[0].length - 1) * wordDotPitch + radius * 2;
+      return '<rect x="' + x + '" y="' + y + '" width="' + width + '" height="' + radius * 2 +
+        '" rx="' + radius + '"/>';
+    }).join('')).join('');
+    offset += wordGlyphWidth(character, radius) + wordLetterGap;
+    return glyph;
+  }).join('');
+  return '<g class="capsule-word" data-weight="' + weight + '" transform="translate(' + left + ' ' + top +
+    ') scale(' + scale + ')" fill="' + color + '" stroke="none">' + shapes + '</g>';
+}
+
+Object.assign(wordGlyphs, {
+  ' ': [12, []],
+  '·': [5, ['0','0','0','1','0','0','0']],
+  '?': [21, ['01110','10001','00001','00010','00100','00000','00100']],
+  "'": [5, ['1','1','0','0','0','0','0']],
+  '-': [13, ['000','000','000','111','000','000','000']],
+  '/': [21, ['00001','00001','00010','00100','01000','10000','10000']],
+  ',': [9, ['00','00','00','00','01','01','10']],
+  '.': [5, ['0','0','0','0','0','0','1']],
+  '&': [25, ['011000','100100','101000','010000','101010','100100','011010']]
+});
+wordGlyphs['’'] = wordGlyphs["'"];
+wordGlyphs['−'] = wordGlyphs['-'];
+const bezier = (points, t, axis) =>
+  points[0][axis] * (1 - t)**3 + 3 * points[1][axis] * (1 - t)**2 * t +
+  3 * points[2][axis] * (1 - t) * t**2 + points[3][axis] * t**3;
+
+function bladeY(x) {
+  const points = rocker.find(segment => x <= segment[3][0]) ?? rocker.at(-1);
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    if (bezier(points, mid, 0) < x) lo = mid;
+    else hi = mid;
+  }
+  return bezier(points, (lo + hi) / 2, 1);
+}
+const edgePath = (from, to, offset = 0) => 'M' + Array.from({ length: 41 }, (_, i) => {
+  const x = lerp(from, to, i / 40);
+  return x.toFixed(1) + ' ' + (bladeY(x) + offset).toFixed(1);
+}).join('L');
+const fullEdge = edgePath(GRIND_X1, GRIND_X2);
+
+// Stand-alone demo only: relative coordinates derived from the illustration. On the machine
+// the review screen draws the probed points and fitted curve sent by ui_server.py.
+function createDemoProfile(count = 19) {
+  const span = GRIND_X2 - GRIND_X1;
+  const originY = bladeY(GRIND_X1);
+  return { source: 'demo', points: Array.from({ length: count }, (_, index) => {
+    const x = index / (count - 1);
+    return { x, z: (originY - bladeY(GRIND_X1 + x * span)) / span };
+  }) };
+}
+// Returns a function that places a measured (x, z) sample, in mm, on the illustrated edge.
+// x runs toe to heel and z points from the edge toward the boot. The two ends of the scan are
+// pinned to the two ends of the drawn edge: that removes any tilt of the skate in the fixture
+// and leaves the measured shape, drawn to scale, between them.
+function profileFrame(samples) {
+  if (!Array.isArray(samples) || samples.length < 2 || samples.some((sample, index) =>
+    !Number.isFinite(sample.x) || !Number.isFinite(sample.z) ||
+    (index > 0 && sample.x <= samples[index - 1].x))) {
+    throw new TypeError('Profile samples require finite, increasing x coordinates and finite z coordinates.');
+  }
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  const span = last.x - first.x;
+  const scale = (GRIND_X2 - GRIND_X1) / span;
+  const startY = bladeY(GRIND_X1);
+  const endY = bladeY(GRIND_X2);
+  return sample => {
+    const along = (sample.x - first.x) / span;
+    const chordZ = first.z + along * (last.z - first.z);
+    return { x: lerp(GRIND_X1, GRIND_X2, along), y: lerp(startY, endY, along) - (sample.z - chordZ) * scale };
+  };
+}
+
+function blade() {
+  const material = '<defs>' +
+    '<linearGradient id="bladeMetalFill" gradientUnits="userSpaceOnUse" x1="230" y1="202" x2="1230" y2="430">' +
+    '<stop offset="0" stop-color="#dce1e9"/>' +
+    '<stop offset=".28" stop-color="#cbd2df"/>' +
+    '<stop offset=".57" stop-color="#c3cbd9"/>' +
+    '<stop offset=".82" stop-color="#d2d8e3"/>' +
+    '<stop offset="1" stop-color="#dce1e9"/>' +
+    '</linearGradient>' +
+    '<filter id="bladeMetalGrain" filterUnits="userSpaceOnUse" x="220" y="195" width="1060" height="205" color-interpolation-filters="sRGB">' +
+    '<feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="17" stitchTiles="stitch" result="metalNoise"/>' +
+    '<feColorMatrix in="metalNoise" type="saturate" values="0"/>' +
+    '<feComponentTransfer result="grainTone">' +
+    '<feFuncR type="linear" slope=".22" intercept=".82"/>' +
+    '<feFuncG type="linear" slope=".22" intercept=".82"/>' +
+    '<feFuncB type="linear" slope=".22" intercept=".84"/>' +
+    '<feFuncA type="table" tableValues="1 1"/>' +
+    '</feComponentTransfer>' +
+    // Multiply the color only; opaque grain leaves the original shape alpha intact.
+    '<feComposite in="SourceGraphic" in2="grainTone" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>' +
+    '</filter></defs>';
+  return material + path(bladeOutline + ' ' + bladeDetails[0], 'none', 0, 'url(#bladeMetalFill)',
+    'fill-rule="evenodd" filter="url(#bladeMetalGrain)"');
+}
+
+const celebrationDuration = 3000;
+
+// Discrete poses progress from a glide through a turn to an upright finish.
+const celebrationFrames = [
+  { x: 280, lean: 16, turn: 1, arms: [[-44,-45],[-71,-38],[45,-69],[78,-81]], legs: [[-39,24],[-73,19],[12,45],[3,84]], feet: [-28,0] },
+  { x: 330, lean: 14, turn: 1, arms: [[-49,-48],[-79,-44],[48,-69],[82,-84]], legs: [[-43,15],[-78,3],[12,45],[3,84]], feet: [-20,0] },
+  { x: 405, lean: 12, turn: 1, arms: [[-53,-58],[-87,-61],[50,-72],[85,-86]], legs: [[-47,4],[-87,-9],[11,45],[3,84]], feet: [-12,0] },
+  { x: 495, lean: 10, turn: 1, arms: [[-54,-64],[-89,-69],[52,-72],[88,-84]], legs: [[-49,-1],[-94,-9],[10,45],[3,84]], feet: [-8,0] },
+  { x: 595, lean: 6, turn: 1, arms: [[-50,-69],[-87,-77],[49,-71],[86,-79]], legs: [[-45,2],[-85,-4],[10,45],[3,84]], feet: [-8,0] },
+  { x: 710, lean: 0, turn: 1, arms: [[-20,-44],[7,-35],[21,-44],[-7,-35]], legs: [[-17,26],[15,45],[10,45],[3,84]], feet: [-35,0] },
+  { x: 780, lean: 0, turn: .48, arms: [[-20,-44],[7,-35],[21,-44],[-7,-35]], legs: [[-17,26],[15,45],[10,45],[3,84]], feet: [-35,0] },
+  { x: 800, lean: 0, turn: -.82, arms: [[-20,-44],[7,-35],[21,-44],[-7,-35]], legs: [[-17,26],[15,45],[10,45],[3,84]], feet: [-35,0] },
+  { x: 745, lean: 0, turn: -.48, arms: [[-33,-57],[-47,-66],[34,-57],[48,-66]], legs: [[-18,26],[7,48],[10,45],[3,84]], feet: [-35,0] },
+  { x: 650, lean: 0, turn: 1, arms: [[-41,-73],[-65,-88],[41,-73],[65,-88]], legs: [[-22,29],[-31,53],[10,45],[3,84]], feet: [-35,0] },
+  { x: 570, lean: 0, turn: 1, arms: [[-39,-85],[-54,-112],[39,-85],[54,-112]], legs: [[-24,30],[-39,57],[10,45],[3,84]], feet: [-35,0] },
+  { x: 512, lean: 0, turn: 1, arms: [[-38,-89],[-58,-126],[38,-89],[58,-126]], legs: [[-24,30],[-41,57],[10,45],[3,84]], feet: [-35,0] }
+];
+
+function drawCelebrationArt(elapsedMs, reducedMotion = false, skater = 'female') {
+  const variant = skater === 'male' ? 'male' : 'female';
+  const male = variant === 'male';
+  const elapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  const frameIndex = reducedMotion ? celebrationFrames.length - 1 :
+    Math.min(celebrationFrames.length - 1, Math.floor(elapsed / celebrationDuration * celebrationFrames.length));
+  const pose = celebrationFrames[frameIndex];
+  const ink = '#292a28';
+  const shadow = '#5c5e58';
+  const red = '#e9161e';
+  const pitch = 7;
+  const dotRadius = 2.65;
+  const hipY = 332;
+  const lean = pose.lean;
+  const shoulderWidth = male ? 24 : 18;
+  const shoulderLeft = [-shoulderWidth + lean * .72, -67];
+  const shoulderRight = [shoulderWidth + lean * .72, -67];
+  // A hand-on-hip salute gives the second skater a distinct finishing silhouette.
+  const maleFinish = [[[-36,-42],[-19,-23]], [[-38,-40],[-18,-18]], [[-38,-38],[-17,-13]]];
+  const arms = male && frameIndex >= 9 ? [...maleFinish[frameIndex - 9], ...pose.arms.slice(2)] : pose.arms;
+  const [leftElbow, leftHand, rightElbow, rightHand] = arms;
+  const [leftKnee, leftAnkle, rightKnee, rightAnkle] = pose.legs;
+
+  const limbs = [
+    [shoulderLeft, leftElbow, male ? 8.5 : 7.5, shadow], [leftElbow, leftHand, 6.5, shadow],
+    [shoulderRight, rightElbow, male ? 8.5 : 7.5, ink], [rightElbow, rightHand, 6.5, ink],
+    [[-9,2], leftKnee, male ? 11.5 : 8.5, shadow], [leftKnee, leftAnkle, male ? 10.5 : 7, shadow],
+    [[9,2], rightKnee, male ? 11.5 : 8.5, ink], [rightKnee, rightAnkle, male ? 10.5 : 7, ink]
+  ];
+  const torso = male ? [
+    [-24 + lean * .72,-67], [24 + lean * .72,-67], [18 + lean * .3,-29],
+    [17,-8], [0,8], [-17,-8], [-18 + lean * .3,-29]
+  ] : [
+    [-18 + lean * .72,-67], [18 + lean * .72,-67], [13 + lean * .3,-29],
+    [17,-8], [0,8], [-17,-8], [-13 + lean * .3,-29]
+  ];
+  const skirt = [[-14,-23], [14,-23], [25,6], [0,14], [-25,6]];
+  const vest = [[-13 + lean * .65,-60], [13 + lean * .65,-60], [14 + lean * .2,-24],
+    [13,-12], [0,-5], [-13,-12], [-14 + lean * .2,-24]];
+  const collar = [[-9 + lean * .7,-65], [9 + lean * .7,-65], [lean * .6,-46]];
+  const shortHair = [[lean - 14,-113], [lean + 7,-113], [lean + 15,-106],
+    [lean + 12,-99], [lean - 14,-99]];
+
+  const insideCircle = (x, y, center, radius) => Math.hypot(x - center[0], y - center[1]) <= radius;
+  const insideLimb = (x, y, a, b, radius) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const fraction = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - a[0] - fraction * dx, y - a[1] - fraction * dy) <= radius;
+  };
+  const insidePolygon = (x, y, polygon) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const footPoint = (point, ankle, angle) => {
+    const radians = angle * Math.PI / 180;
+    return [ankle[0] + point[0] * Math.cos(radians) - point[1] * Math.sin(radians),
+      ankle[1] + point[0] * Math.sin(radians) + point[1] * Math.cos(radians)];
+  };
+  const bootShape = [[-6,-11], [7,-8], [9,-3], [22,1], [22,6], [-7,6]];
+  const boots = [leftAnkle, rightAnkle].map((ankle, index) => ({
+    ankle,
+    angle: pose.feet[index],
+    polygon: bootShape.map(point => footPoint(point, ankle, pose.feet[index]))
+  }));
+  const circle = (x, y, radius, color) => '<circle cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) +
+    '" r="' + radius + '" fill="' + color + '"/>';
+  const toStage = point => [pose.x + point[0] * pose.turn, hipY + point[1]];
+
+  let figure = '';
+  for (let y = -133; y <= 105; y += pitch) {
+    for (let x = -105; x <= 105; x += pitch) {
+      let color = '';
+      for (const [a, b, radius, limbColor] of limbs) {
+        if (insideLimb(x, y, a, b, radius)) color = limbColor;
+      }
+      if (insideLimb(x, y, [lean,-82], [lean * .72,-65], 5.5)) color = ink;
+      if (insidePolygon(x, y, torso)) color = ink;
+      if (!male && insidePolygon(x, y, skirt)) color = y >= 5 ? red : ink;
+      if (male && insidePolygon(x, y, vest)) color = red;
+      if (male && insidePolygon(x, y, collar)) color = ink;
+      if (insideCircle(x, y, [lean,-96], 14.5) || (male ? insidePolygon(x, y, shortHair) :
+          insideCircle(x, y, [lean - 10,-109], 6.5))) color = ink;
+      if (insideCircle(x, y, [lean + 14,-94], 4.5)) color = ink;
+      if (insideCircle(x, y, leftHand, 5) || insideCircle(x, y, rightHand, 5)) color = ink;
+      for (const boot of boots) {
+        if (insidePolygon(x, y, boot.polygon)) color = ink;
+      }
+      if (!color) continue;
+      const [stageX, stageY] = toStage([x, y]);
+      figure += circle(stageX, stageY, dotRadius, color);
+    }
+  }
+
+  // Two small blade rails and the toe point keep the silhouette visibly on skates.
+  const blades = boots.map(boot => {
+    const rail = Array.from({ length: 6 }, (_, index) => {
+      const point = footPoint([-8 + index * 6.3, 12], boot.ankle, boot.angle);
+      return circle(...toStage(point), 1.85, red);
+    }).join('');
+    const toePick = footPoint([23, 7], boot.ankle, boot.angle);
+    return rail + circle(...toStage(toePick), 1.85, red);
+  }).join('');
+
+  // Three quiet traces suggest the broader glide without drawing a continuous floor.
+  const trail = [266, 500, 734].map(startX => Array.from({ length: 5 }, (_, index) => {
+    const x = startX + index * 16;
+    const y = 434 + Math.sin(index / 4 * Math.PI) * 2;
+    return circle(x, y, 1.15, '#c4c5be');
+  }).join('')).join('');
+  return '<g class="completion-skater" data-skater="' + variant + '" data-celebration-frame="' + frameIndex +
+    '" transform="translate(512 320) scale(1.32) translate(-512 -320)">' +
+    trail + figure + blades + '</g>';
+}
+
+let state = 'home';
+function readInstalledHollow() {
+  try {
+    const value = localStorage.getItem('figure-skate-installed-hollow');
+    return hollowOptions.includes(value) ? value : '3/8';
+  } catch {
+    return '3/8';
+  }
+}
+function saveInstalledHollow(value) {
+  try { localStorage.setItem('figure-skate-installed-hollow', value); } catch {}
+}
+let installedHollow = readInstalledHollow();
+let pendingHollow = installedHollow;
+let wheelInstallConfirmed = false;
+let passes = demoPassLimits.default;
+let celebrationElapsed = 0;
+function readNextCelebrationSkater() {
+  try {
+    return localStorage.getItem('figure-skate-next-celebration-skater') === 'female' ? 'female' : 'male';
+  } catch {
+    return 'male';
+  }
+}
+let nextCelebrationSkater = readNextCelebrationSkater();
+let celebrationSkater = nextCelebrationSkater;
+let clampTurn = 0;
+let clampConfirmedAt = null;
+let clampConfirmedFrom = 0;
+let lastFrame = null;
+let lastDraw = 0;
+let drag = null;
+let abortReturn = null;
+let probeAttached = false;
+let housingClosed = false;
+let profileApproved = false;
+let reviewProfile = null;
+let wakeGuardUntil = 0;
+let wheelShown = null;
+let faultMessage = '';
+let faultInMotion = false;
+let commandPending = false;
+
+// ── Machine link ─────────────────────────────────────────────────────────────────────────
+// This screen times nothing itself. Every scan and grind readout is drawn from
+// machine.status, and the buttons that start or stop motion send a command and wait for the
+// answer. Served by ui_server.py, `machine` is the sharpener. Opened as a file, or with
+// ?demo in the address, it is the stand-in below, which behaves like the v24 demo.
+function idleStatus() {
+  return {
+    phase: 'idle',        // idle · probing · probed · grinding · done · stopped · error
+    error: null,
+    simulated: false,
+    passes: demoPassLimits,
+    probe: { progress: 0, elapsed_s: 0, attempts: 0, contacts: 0, misses: 0, reversed: false },
+    grind: { passes_total: 0, passes_done: 0, progress: 0, position: null, elapsed_s: 0 }
+  };
+}
+
+function createDemoMachine() {
+  const link = { mode: 'demo', status: idleStatus() };
+  let last = null;
+  let spent = 0;
+  const begin = phase => { last = null; spent = 0; link.status.phase = phase; };
+  link.refresh = async () => link.status;
+  link.startProbe = async () => { link.status = idleStatus(); begin('probing'); };
+  link.cancelProbe = link.reset = async () => { link.status = idleStatus(); };
+  link.startGrind = async count => {
+    link.status.grind = { passes_total: count, passes_done: 0, progress: 0, position: 0, elapsed_s: 0 };
+    begin('grinding');
+  };
+  link.stopGrind = async () => { if (link.status.phase === 'grinding') link.status.phase = 'stopped'; };
+  link.lost = () => false;
+  link.tick = now => {
+    const { phase, probe, grind } = link.status;
+    if (phase !== 'probing' && phase !== 'grinding') return;
+    spent += last === null ? 0 : Math.min(now - last, 150);
+    last = now;
+    if (phase === 'probing') {
+      spent = Math.min(spent, scanDuration);
+      probe.elapsed_s = spent / 1000;
+      probe.progress = spent / scanDuration;
+      if (spent === scanDuration) {
+        probe.points = createDemoProfile().points;
+        link.status.phase = 'probed';
+      }
+    } else {
+      const total = grind.passes_total * demoPassDuration;
+      spent = Math.min(spent, total);
+      const through = spent / demoPassDuration;
+      const inPass = through - Math.floor(through);
+      grind.elapsed_s = spent / 1000;
+      grind.progress = spent / total;
+      grind.passes_done = Math.min(grind.passes_total, Math.floor(through));
+      grind.position = Math.floor(through) % 2 === 0 ? inPass : 1 - inPass;
+      if (spent === total) link.status.phase = 'done';
+    }
+  };
+  return link;
+}
+
+function createLiveMachine(isRunning) {
+  const link = { mode: 'live', status: idleStatus() };
+  let lastAnswer = performance.now();
+  let commands = 0;               // commands in flight; status polls give way to them
+  let epoch = 0;
+  let chain = Promise.resolve();
+
+  async function request(path, body, timeout) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), timeout);
+    try {
+      const response = await fetch('api/' + path, body === undefined ?
+        { cache: 'no-store', signal: abort.signal } :
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+          cache: 'no-store', signal: abort.signal });
+      const reply = await response.json();
+      if (!reply || !reply.status) throw new Error('unexpected reply');
+      return reply;
+    } catch {
+      throw new Error(abort.signal.aborted ? 'The machine controller did not answer in time.' :
+        'The machine controller cannot be reached.');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  // Commands run one after another. The answer to a command is always newer than any status
+  // poll that was already on its way, so such a poll is dropped when it arrives.
+  function send(path, body, timeout = 15000) {
+    commands++;
+    epoch++;
+    const run = chain.then(() => request(path, body, timeout)).then(reply => {
+      link.status = reply.status;
+      lastAnswer = performance.now();
+      if (!reply.ok) throw new Error(reply.error || 'The machine refused the command.');
+      return reply.status;
+    }).finally(() => { commands--; epoch++; });
+    chain = run.catch(() => {});
+    return run;
+  }
+  async function poll() {
+    if (commands) return;
+    const sentIn = epoch;
+    const reply = await request('state', undefined, 1500);
+    if (sentIn !== epoch) return;
+    link.status = reply.status;
+    lastAnswer = performance.now();
+  }
+  (async function watch() {
+    for (;;) {
+      if (isRunning()) await poll().catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, 120));
+    }
+  })();
+
+  link.refresh = () => send('state');
+  link.startProbe = () => send('probe/start', {});
+  link.cancelProbe = () => send('probe/cancel', {});
+  link.startGrind = count => send('grind/start', { passes: count });
+  link.stopGrind = () => send('grind/stop', {});
+  link.reset = () => send('reset', {});
+  link.lost = now => now - lastAnswer > 3000;
+  link.tick = () => {};
+  return link;
+}
+
+const machine = location.protocol.startsWith('http') && !new URLSearchParams(location.search).has('demo') ?
+  createLiveMachine(() => state === 'scanning' || state === 'grinding') : createDemoMachine();
+
+const titles = {
+  home: ['RED', ''],
+  hollow: ['CHECK THE WHEEL', 'Match the wheel to the skater’s requested hollow.'],
+  wheelChange: ['CHANGE THE WHEEL', 'Replace the wheel, then confirm it is installed.'],
+  clamp: ['CLAMP THE SKATE', 'Hold the blade against the back wall, then turn the dial.'],
+  attachProbe: ['ATTACH THE PROBE', 'Fit the probe into its mount.'],
+  scanning: ['PROBING IN PROGRESS', 'Measuring the existing blade profile.'],
+  review: ['REVIEW THE PROFILE', 'Review the blade profile before continuing.'],
+  prepareGrinding: ['REMOVE PROBE / CLOSE HOUSING', 'Remove the probe, then close the housing.'],
+  selectCycles: ['SELECT CYCLES', 'Choose the number of cycles before grinding.'],
+  grinding: ['GRINDING IN PROGRESS', 'Use the physical emergency stop to cut power.'],
+  celebration: ['ALL DONE', ''],
+  stopped: ['GRINDING STOPPED', 'Inspect the skate and machine before starting a new sharpening.'],
+  complete: ['GRINDING COMPLETE', 'Switch off the motor. Release the skate, then finish with manual honing.'],
+  abort: ['LEAVE THIS SHARPENING?', 'Release the skate and leave the machine ready for the next setup.'],
+  fault: ['MACHINE FAULT', '']
+};
+
+function fit() {
+  screen.style.setProperty('--scale', Math.min(innerWidth / 1024, innerHeight / 600));
+}
+addEventListener('resize', fit);
+fit();
+
+function setButton(button, text, handler, kind = '', displayText = text) {
+  button.hidden = false;
+  button.disabled = false;
+  button.className = kind;
+  button.setAttribute('aria-label', text);
+  button.innerHTML = originalDisplayFont ?
+    '<span class="display-action">' + svgText(displayText) + '</span>' : wordSvg(displayText, 'semibold');
+  button.dataset.text = text;
+  button.onclick = event => {
+    // A second click must not confirm the newly displayed physical action.
+    if (event?.detail > 1 || (event && performance.now() < wakeGuardUntil)) return;
+    handler();
+  };
+}
+function hideButton(button) {
+  button.hidden = true;
+  button.onclick = null;
+}
+function announce(message) {
+  $('live').textContent = message;
+}
+// Sends one command to the machine. The screen ignores touches until the machine has
+// answered, so a second press cannot start, stop or confirm anything twice.
+async function command(send, done, inMotion = false) {
+  if (commandPending) return;
+  commandPending = true;
+  screen.inert = true;
+  screen.classList.add('is-waiting');
+  let failure = null;
+  try {
+    await send();
+  } catch (error) {
+    failure = error;
+  }
+  commandPending = false;
+  screen.inert = false;
+  screen.classList.remove('is-waiting');
+  if (failure) fault(failure.message, inMotion);
+  else done();
+}
+function fault(message, inMotion = false) {
+  faultMessage = message;
+  faultInMotion = inMotion;
+  go('fault');
+}
+function beginSetup() {
+  passes = machine.status.passes.default;
+  clampTurn = 0;
+  probeAttached = false;
+  housingClosed = false;
+  profileApproved = false;
+  pendingHollow = installedHollow;
+  wheelInstallConfirmed = false;
+  go('hollow');
+}
+function go(next) {
+  const previous = state;
+  drag = null;
+  stageSvg.classList.remove('dragging');
+  closeHollowPicker(false);
+  state = next;
+  lastFrame = null;
+  clampConfirmedAt = null;
+  if (next === 'scanning') profileApproved = false;
+  if (next === 'grinding') wheelShown = null;
+  if (next === 'celebration' && previous === 'grinding') {
+    celebrationSkater = nextCelebrationSkater;
+    nextCelebrationSkater = celebrationSkater === 'male' ? 'female' : 'male';
+    try { localStorage.setItem('figure-skate-next-celebration-skater', nextCelebrationSkater); } catch {}
+    celebrationElapsed = reduceMotion ? celebrationDuration : 0;
+    wakeGuardUntil = performance.now() + 300;
+  }
+  renderState();
+}
+function home() {
+  probeAttached = false;
+  housingClosed = false;
+  profileApproved = false;
+  // Ends the run on the machine too: a profile waiting for approval is discarded and
+  // anything still moving is told to stop.
+  machine.reset().catch(() => {});
+  go('home');
+}
+function proceedWithWheel() {
+  if (state !== 'hollow') return;
+  if (pendingHollow !== installedHollow) {
+    go('wheelChange');
+    return;
+  }
+  go('clamp');
+}
+function confirmWheelInstalled() {
+  if (state !== 'wheelChange') return;
+  installedHollow = pendingHollow;
+  saveInstalledHollow(installedHollow);
+  wheelInstallConfirmed = true;
+  wakeGuardUntil = performance.now() + 300;
+  go('hollow');
+}
+function askToLeave() {
+  if (state === 'home') return;
+  if (state === 'grinding') {
+    stopGrinding();
+    return;
+  }
+  if (state === 'scanning') {
+    cancelScan(true);
+    return;
+  }
+  if (state === 'fault') {
+    home();
+    return;
+  }
+  if (state === 'abort') return;
+  abortReturn = state;
+  go('abort');
+}
+function returnFromAbort() {
+  go(abortReturn || 'home');
+}
+function confirmClamp() {
+  if (clampConfirmedAt !== null) return;
+  clampConfirmedFrom = clampTurn;
+  clampTurn = 1;
+  clampConfirmedAt = performance.now();
+  primary.disabled = true;
+  $('back').disabled = true;
+  $('home').disabled = true;
+  announce('Clamping confirmed by the operator.');
+  draw(performance.now());
+}
+function startScan() {
+  if (state !== 'attachProbe') return;
+  // The machine homes, then probes. Motion starts only from this button.
+  command(() => machine.startProbe(), () => {
+    probeAttached = true;
+    housingClosed = false;
+    go('scanning');
+  });
+}
+// A cancelled scan is abandoned on the machine. Scanning again starts from the beginning,
+// from the ATTACH THE PROBE screen, with the same confirmation.
+function cancelScan(leaving = false) {
+  if (state !== 'scanning') return;
+  command(() => machine.cancelProbe(), () => {
+    if (leaving) abortReturn = 'attachProbe';
+    go(leaving ? 'abort' : 'attachProbe');
+  }, true);
+}
+function showProfile() {
+  const { points, curve = null, length_mm: lengthMm = null, misses = 0 } = machine.status.probe;
+  try {
+    profileFrame(curve ?? points);
+    if (curve) profileFrame(points);
+  } catch {
+    fault('The probe data could not be drawn.');
+    return;
+  }
+  reviewProfile = { points, curve, lengthMm, misses };
+  passes = machine.status.passes.default;
+  go('review');
+}
+function approveProfile() {
+  if (state !== 'review') return;
+  profileApproved = true;
+  housingClosed = false;
+  go('prepareGrinding');
+}
+function confirmProbeRemoved() {
+  if (state !== 'prepareGrinding' || !profileApproved || !probeAttached) return;
+  probeAttached = false;
+  housingClosed = false;
+  wakeGuardUntil = performance.now() + 300;
+  renderState();
+}
+function confirmHousingClosed() {
+  if (state !== 'prepareGrinding' || !profileApproved || probeAttached || housingClosed) return;
+  housingClosed = true;
+  wakeGuardUntil = performance.now() + 300;
+  renderState();
+}
+function openCycleSelection() {
+  if (state !== 'prepareGrinding' || !profileApproved || probeAttached || !housingClosed) return;
+  wakeGuardUntil = performance.now() + 300;
+  go('selectCycles');
+}
+function cyclesAllowed() {
+  const limits = machine.status.passes;
+  return Number.isInteger(passes) && passes >= limits.min && passes <= limits.max;
+}
+function startGrinding() {
+  if (state !== 'selectCycles' || !profileApproved || probeAttached || !housingClosed || !cyclesAllowed()) return;
+  // One cycle on this screen is one grinding pass on the machine.
+  command(() => machine.startGrind(passes), () => go('grinding'));
+}
+function stopGrinding() {
+  if (state !== 'grinding') return;
+  command(() => machine.stopGrind(), () => go(machine.status.phase === 'done' ? 'celebration' : 'stopped'), true);
+}
+// Follows the machine while it probes or grinds, and leaves the screen when the machine does.
+function followMachine(now) {
+  if (commandPending) return;
+  const { phase, error } = machine.status;
+  if (state === 'scanning') {
+    if (phase === 'probed') showProfile();
+    else if (phase === 'error') fault(error || 'Probing failed.', true);
+    else if (phase !== 'probing') fault('Probing ended before a profile was produced.', true);
+    else if (machine.lost(now)) fault('The machine controller stopped answering.', true);
+  } else if (state === 'grinding') {
+    if (phase === 'done') go('celebration');
+    else if (phase === 'stopped') go('stopped');
+    else if (phase === 'error') fault(error || 'Grinding failed.', true);
+    else if (phase !== 'grinding') fault('Grinding ended unexpectedly.', true);
+    else if (machine.lost(now)) fault('The machine controller stopped answering.', true);
+  }
+}
+function updatePasses(change) {
+  if (state !== 'selectCycles') return;
+  const limits = machine.status.passes;
+  passes = clamp(passes + change, limits.min, limits.max);
+  updatePassControls();
+  draw(performance.now());
+}
+function updatePassControls() {
+  $('passCount').innerHTML = '<svg viewBox="0 0 160 116" aria-hidden="true">' +
+    digitRun(p2(passes), 80, 108, 100, C.mint) + '</svg>';
+  $('passCount').setAttribute('aria-label', passes + ' sharpening cycles');
+  for (const [id, change] of [['minusFive', -5], ['minus', -1], ['plus', 1], ['plusFive', 5]]) {
+    $(id).innerHTML = '<svg viewBox="0 0 80 48" aria-hidden="true">' +
+      digitRun((change > 0 ? '+' : '−') + Math.abs(change), 40, 38, 28, C.pale) + '</svg>';
+    $(id).disabled = change < 0 ? passes <= machine.status.passes.min : passes >= machine.status.passes.max;
+  }
+}
+function navigateBack() {
+  if (state === 'wheelChange') {
+    pendingHollow = installedHollow;
+    wheelInstallConfirmed = false;
+    go('hollow');
+    return;
+  }
+  if (state === 'prepareGrinding') {
+    housingClosed = false;
+    profileApproved = false;
+  }
+  const previous = {
+    hollow: 'home',
+    clamp: 'hollow', attachProbe: 'clamp', prepareGrinding: 'review', selectCycles: 'prepareGrinding'
+  }[state];
+  if (previous) go(previous);
+}
+function renderState() {
+  const [title, defaultInstruction] = titles[state];
+  const instruction = state === 'fault' ? faultMessage : state === 'prepareGrinding' && !probeAttached ?
+    (housingClosed ? 'Probe removed. Housing closed. Continue to cycle selection.' :
+      'Close the housing before continuing.') : defaultInstruction;
+  const wheelSetup = ['hollow', 'wheelChange'].includes(state);
+  screen.dataset.state = state;
+  $('modeTag').textContent = machine.mode === 'demo' ? 'DEMO · NO MACHINE' :
+    machine.status.simulated ? 'SIMULATED MACHINE' : '';
+  $('modeTag').hidden = !$('modeTag').textContent;
+  $('bladeGraphic').style.visibility = ['clamp', 'scanning', 'review', 'grinding', 'stopped', 'complete'].includes(state) ? 'visible' : 'hidden';
+  screen.className = state === 'home' ? 'is-home' : wheelSetup ?
+    'wheel-check' + (state === 'wheelChange' ? ' wheel-changing' : '') :
+    state === 'celebration' ? 'is-celebrating' : '';
+  $('brandHome').hidden = state !== 'home';
+  $('homeTap').hidden = state !== 'home';
+  $('title').setAttribute('aria-label', title);
+  $('title').hidden = state === 'celebration' && !reduceMotion && celebrationElapsed < celebrationDuration;
+  $('title').innerHTML = originalDisplayFont ? svgText(title) : wordSvg(title, 'black');
+  $('instruction').textContent = instruction;
+  $('title').className = (originalDisplayFont ? 'original-type ' : '') +
+    (state === 'stopped' || state === 'fault' ? 'red' : state === 'complete' ? 'mint' : '');
+  $('home').hidden = state === 'home';
+  $('home').disabled = false;
+  $('passSettings').hidden = state !== 'selectCycles';
+  $('wheelPicker').hidden = !wheelSetup;
+  $('wheelStatus').hidden = !wheelSetup || (state === 'hollow' && !wheelInstallConfirmed);
+  $('wheelStatus').className = state === 'wheelChange' ? 'waiting' : 'confirmed';
+  $('wheelStatusLabel').textContent = state === 'wheelChange' ? 'WAITING FOR WHEEL CHANGE' : 'WHEEL INSTALLED';
+  $('hollowLabel').textContent = state === 'wheelChange' ? 'SELECTED HOLLOW' : 'INSTALLED HOLLOW';
+  $('processInfo').hidden = state !== 'scanning';
+  $('prepareControls').hidden = state !== 'prepareGrinding';
+  $('prepareProbeStep').className = 'prepare-item ' + (probeAttached ? 'is-active' : 'is-confirmed');
+  $('prepareHousingStep').className = 'prepare-item ' +
+    (housingClosed ? 'is-confirmed' : probeAttached ? 'is-locked' : 'is-active');
+  $('actions').className = wheelSetup ? 'wheel-actions' : state === 'review' ? 'review' :
+    ['grinding', 'complete', 'stopped'].includes(state) ? 'process-actions' :
+    state === 'celebration' ? 'completion-actions' : '';
+  secondary.setAttribute('aria-haspopup', wheelSetup ? 'dialog' : 'false');
+  secondary.setAttribute('aria-controls', wheelSetup ? 'hollowModal' : '');
+  secondary.setAttribute('aria-expanded', 'false');
+  hideButton(primary);
+  hideButton(secondary);
+  hideButton($('back'));
+  hideButton($('confirmProbeRemoval'));
+  hideButton($('confirmHousing'));
+
+  switch (state) {
+    case 'home':
+      break;
+    case 'hollow':
+      updateHollowPicker();
+      setButton(secondary, 'CHANGE HOLLOW', openHollowPicker, 'muted');
+      setButton(primary, 'CONTINUE', proceedWithWheel, 'accept');
+      break;
+    case 'wheelChange':
+      updateHollowPicker();
+      setButton(secondary, 'CHANGE HOLLOW', openHollowPicker, 'muted');
+      setButton(primary, 'CONTINUE', confirmWheelInstalled, 'muted');
+      break;
+    case 'clamp':
+      setButton($('back'), 'BACK', navigateBack, 'muted');
+      setButton(primary, 'CONTINUE', confirmClamp, 'accept');
+      break;
+    case 'attachProbe':
+      setButton($('back'), 'BACK', navigateBack, 'muted');
+      setButton(primary, 'CONTINUE', startScan, 'accept');
+      break;
+    case 'scanning':
+      setButton(secondary, 'CANCEL SCAN', () => cancelScan(), 'muted', 'CANCEL');
+      break;
+    case 'review':
+      setButton(secondary, 'RESCAN', () => go('attachProbe'), 'muted rescan');
+      setButton(primary, 'CONTINUE', approveProfile, 'accept');
+      break;
+    case 'prepareGrinding':
+      setButton($('back'), 'BACK', navigateBack, 'muted');
+      setButton($('confirmProbeRemoval'), 'PROBE REMOVED', confirmProbeRemoved,
+        'muted' + (!probeAttached ? ' is-confirmed' : ''), 'REMOVED');
+      $('confirmProbeRemoval').disabled = !probeAttached;
+      setButton($('confirmHousing'), 'HOUSING CLOSED', confirmHousingClosed,
+        'muted' + (housingClosed ? ' is-confirmed' : ''), 'CLOSED');
+      $('confirmHousing').disabled = probeAttached || housingClosed;
+      setButton(primary, 'CONTINUE', openCycleSelection, 'accept');
+      primary.disabled = !profileApproved || probeAttached || !housingClosed;
+      break;
+    case 'selectCycles':
+      updatePassControls();
+      setButton($('back'), 'BACK', navigateBack, 'muted');
+      setButton(primary, 'CONTINUE', startGrinding, 'accept');
+      primary.disabled = !profileApproved || probeAttached || !housingClosed || !cyclesAllowed();
+      break;
+    case 'grinding':
+      setButton(primary, 'STOP', stopGrinding, 'stop');
+      break;
+    case 'celebration':
+      setButton(primary, 'CONTINUE', () => go('complete'), 'accept');
+      break;
+    case 'stopped':
+      setButton(primary, 'CONTINUE', home, 'muted');
+      break;
+    case 'complete':
+      setButton(primary, 'CONTINUE', home, 'accept');
+      break;
+    case 'abort':
+      setButton(secondary, 'KEEP WORKING', returnFromAbort, 'muted', 'STAY');
+      setButton(primary, 'RETURN HOME', home, 'accept', 'HOME');
+      break;
+    case 'fault':
+      setButton(primary, 'RETURN HOME', home, 'muted', 'HOME');
+      break;
+  }
+  if (state !== 'abort') announce(state === 'celebration' && $('title').hidden ?
+    'Sharpening complete.' : title + '. ' + instruction);
+  draw(performance.now());
+}
+let hollowModalOpen = false;
+
+function setPendingHollow(index) {
+  const nextIndex = clamp(index, 0, hollowOptions.length - 1);
+  if (hollowOptions[nextIndex] === pendingHollow) return;
+  pendingHollow = hollowOptions[nextIndex];
+  wheelInstallConfirmed = false;
+  updateHollowPicker();
+}
+function wheelReadout(value, centerX, baseline, height, color) {
+  const unitX = centerX + digitWidth(value, height) / 2 + Math.max(5, height * .14);
+  return digitRun(value, centerX, baseline, height, color) +
+    digitRun('″', unitX, baseline, height, color, 'start');
+}
+function updateHollowPicker() {
+  const value = $('hollowValue');
+  value.innerHTML = '<svg class="picker-number" viewBox="0 0 252 112" aria-hidden="true">' +
+    wheelReadout(pendingHollow, 126, 82, 54, C.blue) + '</svg>';
+  value.setAttribute('aria-label', (state === 'wheelChange' ? 'Selected wheel: ' : 'Installed wheel: ') +
+    pendingHollow + ' inches.');
+}
+function closeHollowPicker(restoreFocus = true) {
+  const wasOpen = hollowModalOpen;
+  hollowModalOpen = false;
+  $('hollowModal').hidden = true;
+  secondary.setAttribute('aria-expanded', 'false');
+  for (const id of ['navigation', 'wheelPicker', 'actions', 'stageSvg']) $(id).inert = false;
+  if (restoreFocus && ['hollow', 'wheelChange'].includes(state)) {
+    secondary.focus();
+    if (wasOpen) wakeGuardUntil = performance.now() + 250;
+  }
+}
+function openHollowPicker() {
+  if (!['hollow', 'wheelChange'].includes(state) || hollowModalOpen) return;
+  $('hollowDialogTitle').innerHTML = originalDisplayFont ? 'SELECT WHEEL SIZE' : wordSvg('SELECT WHEEL SIZE', 'black', 'start');
+  $('hollowDialogTitle').className = originalDisplayFont ? 'original-type' : '';
+  $('hollowDialogTitle').setAttribute('aria-label', 'Select wheel size');
+  $('hollowChoices').innerHTML = hollowOptions.map((size, index) =>
+    '<button id="hollowOption' + index + '" type="button" aria-label="' + size +
+    ' inches" aria-pressed="' + (size === pendingHollow) + '">' +
+    '<svg viewBox="0 0 140 82" aria-hidden="true">' +
+    wheelReadout(size, 70, 57, 32, 'currentColor') + '</svg></button>').join('');
+  hollowOptions.forEach((size, index) => {
+    $('hollowOption' + index).onclick = event => {
+      event?.stopPropagation?.();
+      if (!hollowModalOpen || !['hollow', 'wheelChange'].includes(state) || event?.detail > 1) return;
+      setPendingHollow(index);
+      closeHollowPicker(false);
+      go(pendingHollow === installedHollow ? 'hollow' : 'wheelChange');
+      secondary.focus();
+      wakeGuardUntil = performance.now() + 250;
+    };
+  });
+  hollowModalOpen = true;
+  $('hollowModal').hidden = false;
+  secondary.setAttribute('aria-expanded', 'true');
+  for (const id of ['navigation', 'wheelPicker', 'actions', 'stageSvg']) $(id).inert = true;
+  $('hollowOption' + hollowOptions.indexOf(pendingHollow)).focus();
+}
+$('closeHollow').onclick = () => closeHollowPicker();
+$('hollowModal').addEventListener('click', event => {
+  if (event.target === $('hollowModal')) closeHollowPicker();
+});
+$('hollowModal').addEventListener('keydown', event => {
+  if (!hollowModalOpen) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeHollowPicker();
+  } else if (event.key === 'Tab') {
+    event.preventDefault();
+    const controls = [$('closeHollow'), ...hollowOptions.map((_, index) => $('hollowOption' + index))];
+    const current = controls.indexOf(document.activeElement);
+    const next = current < 0 ? (event.shiftKey ? controls.length - 1 : 0) :
+      (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+    controls[next].focus();
+  }
+});
+
+$('minus').onclick = () => updatePasses(-1);
+$('plus').onclick = () => updatePasses(1);
+$('minusFive').onclick = () => updatePasses(-5);
+$('plusFive').onclick = () => updatePasses(5);
+$('home').onclick = askToLeave;
+function wakeHome(event) {
+  if (state !== 'home') return;
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  wakeGuardUntil = performance.now() + 400;
+  beginSetup();
+}
+$('homeTap').onclick = wakeHome;
+$('homeTap').addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
+});
+$('homeTap').addEventListener('keyup', event => {
+  if (event.key === 'Enter' || event.key === ' ') wakeHome(event);
+});
+
+function wordSvg(text, weight = 'semibold', align = 'center') {
+  const svgWidth = wordWidth(text, 1, weight, wordLayoutGap) + 12;
+  const centerX = align === 'start' ? wordWidth(text, 1, weight) / 2 : svgWidth / 2;
+  return '<svg viewBox="0 0 ' + svgWidth + ' ' + (wordCapHeight + 6) + '" aria-hidden="true">' +
+    drawWord(text, centerX, 3, 1, 'currentColor', weight) + '</svg>';
+}
+function caption(value, x, y, size = 24, color = C.pale, anchor = 'middle', extra = '') {
+  return '<text x="' + x + '" y="' + y + '" fill="' + color +
+    '" font-family="Helvetica Neue,Arial,sans-serif" font-size="' + size +
+    '" font-weight="500" letter-spacing=".2" text-anchor="' + anchor + '" ' + extra + '>' + value + '</text>';
+}
+const CLAMP_REGION = { x: 520, y: 240, width: 710, height: 120 };
+const DIAL_X = CLAMP_REGION.x + CLAMP_REGION.width / 2;
+const DIAL_Y = CLAMP_REGION.y + CLAMP_REGION.height / 2;
+const DIAL_RADIUS = 52;
+const DIAL_INNER_RADIUS = 25;
+const DIAL_HIT_RADIUS = 64;
+function clampRegionBounds(amount) {
+  const open = 1 - clamp(amount);
+  return { x: CLAMP_REGION.x - 20 * open, y: CLAMP_REGION.y - 6 * open,
+    width: CLAMP_REGION.width + 40 * open, height: CLAMP_REGION.height + 12 * open };
+}
+function drawClamp(now) {
+  const locked = clampConfirmedAt !== null;
+  const progress = locked ? clamp((now - clampConfirmedAt) / clampLockDuration) : 0;
+  const opacity = locked ? 1 - ease(clamp((progress - .25) / .75)) : 1;
+  const radius = DIAL_RADIUS;
+  const amount = clamp(clampTurn);
+  const jawAmount = locked ? lerp(clampConfirmedFrom, 1, ease(clamp(progress / .45))) : amount;
+  const jaw = clampRegionBounds(jawAmount);
+  const jawColor = locked ? C.mint : C.violet;
+  const region = '<g class="clamp-region" pointer-events="none">' +
+    '<rect class="clamp-jaw" x="' + jaw.x + '" y="' + jaw.y + '" width="' + jaw.width +
+    '" height="' + jaw.height + '" rx="9" fill="' + jawColor + '" fill-opacity=".065" stroke="' +
+    jawColor + '" stroke-width="3" stroke-opacity=".85"/>' +
+    '<rect x="' + (jaw.x + 7) + '" y="' + (jaw.y + 13) + '" width="7" height="' +
+    (jaw.height - 26) + '" rx="3.5" fill="' + jawColor + '" fill-opacity=".3"/>' +
+    '<rect x="' + (jaw.x + jaw.width - 14) + '" y="' + (jaw.y + 13) + '" width="7" height="' +
+    (jaw.height - 26) + '" rx="3.5" fill="' + jawColor + '" fill-opacity=".3"/></g>';
+  const start = pol(DIAL_X, DIAL_Y, radius, -90);
+  const end = pol(DIAL_X, DIAL_Y, radius, -90 + amount * 360);
+  const ringColor = locked ? C.mint : '#737870';
+  const sectorColor = locked ? C.mint : '#d8dbd5';
+  const innerRadius = DIAL_INNER_RADIUS;
+  const innerStart = pol(DIAL_X, DIAL_Y, innerRadius, -90);
+  const innerEnd = pol(DIAL_X, DIAL_Y, innerRadius, -90 + amount * 360);
+  const ring = 'M' + (DIAL_X - radius) + ' ' + DIAL_Y +
+    'a' + radius + ' ' + radius + ' 0 1 0 ' + radius * 2 + ' 0' +
+    'a' + radius + ' ' + radius + ' 0 1 0 ' + -radius * 2 + ' 0Z' +
+    'M' + (DIAL_X - innerRadius) + ' ' + DIAL_Y +
+    'a' + innerRadius + ' ' + innerRadius + ' 0 1 0 ' + innerRadius * 2 + ' 0' +
+    'a' + innerRadius + ' ' + innerRadius + ' 0 1 0 ' + -innerRadius * 2 + ' 0Z';
+  const sectorPath = 'M' + start.join(' ') +
+    'A' + radius + ' ' + radius + ' 0 ' + (amount > .5 ? 1 : 0) + ' 1 ' + end.join(' ') +
+    'L' + innerEnd.join(' ') + 'A' + innerRadius + ' ' + innerRadius +
+    ' 0 ' + (amount > .5 ? 1 : 0) + ' 0 ' + innerStart.join(' ') + 'Z';
+  const sector = amount >= 1 ? path(ring, 'none', 0, sectorColor, 'fill-rule="evenodd" opacity=".72"') :
+    amount > 0 ? path(sectorPath, 'none', 0, sectorColor, 'opacity=".72"') : '';
+  const glow = locked && !reduceMotion ? ' style="filter:drop-shadow(0 0 8px ' + C.mint + ')"' : '';
+  return atBladeHeight('<g opacity="' + opacity + '">' + region +
+    '<g class="rotary" data-rotary="true"' + glow + '>' +
+    '<circle cx="' + DIAL_X + '" cy="' + DIAL_Y + '" r="' + DIAL_HIT_RADIUS + '" fill="none" pointer-events="all"/>' +
+    path(ring, 'none', 0, ringColor, 'fill-rule="evenodd" opacity=".45"') + sector + '</g></g>');
+}
+function drawProbeMount(removing, x = 512, y = 336, scale = 2, removed = false) {
+    return '<g class="probe-attachment' + (removing ? ' probe-removal' : '') + (removed ? ' is-removed' : '') +
+      '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-1047 -551)">' +
+      '<rect class="probe-mount-halo" x="982" y="574" width="130" height="46" rx="18" fill="' + C.red + '"/>' +
+      '<rect x="995" y="595" width="104" height="18" rx="6" fill="' + C.blade + '"/>' +
+      '<rect x="1031" y="581" width="32" height="14" rx="2" fill="' + C.low + '"/>' +
+      '<g class="' + (removing ? 'probe-remove-piece' : 'probe-insert-piece') + '">' +
+      '<path class="probe-tool-body" d="M1041 563v-90a6 6 0 0 1 12 0v90Z" fill="' + C.softRed + '"/>' +
+      '</g>' + (removed ? '<g class="confirmation-check">' + glyph('check', 1120, 586, 24, C.violet) + '</g>' : '') + '</g>';
+}
+function drawHousing(closed = false, x = 512, y = closed ? 270 : 320, scale = 2.6, pending = false) {
+  return '<g opacity="' + (pending ? .28 : 1) + '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-750 -575)">' +
+    '<g class="housing-guide' + (closed ? ' is-closed' : '') + (pending ? ' is-pending' : '') + '">' +
+    '<rect x="690" y="592" width="120" height="20" rx="5" fill="' + C.blade + '"/>' +
+    '<g class="housing-lid">' +
+    '<path d="M690 580h120v12H690Z" fill="' + C.softRed + '"/>' +
+    '</g>' + point(690, 586, 3.5, C.violet) +
+    (closed ? '<g class="confirmation-check">' + glyph('check', 835, 588, 30, C.violet) + '</g>' : '') + '</g></g>';
+}
+function wheelAnnulus(x, y, outer, inner) {
+  return 'M' + (x - outer) + ' ' + y +
+    'a' + outer + ' ' + outer + ' 0 1 0 ' + outer * 2 + ' 0' +
+    'a' + outer + ' ' + outer + ' 0 1 0 ' + -outer * 2 + ' 0Z' +
+    'M' + (x - inner) + ' ' + y +
+    'a' + inner + ' ' + inner + ' 0 1 0 ' + inner * 2 + ' 0' +
+    'a' + inner + ' ' + inner + ' 0 1 0 ' + -inner * 2 + ' 0Z';
+}
+function drawWheelIcon(x, y, radius) {
+  const ring = (outer, inner, color, name) => '<path class="wheel-' + name + '" d="' +
+    wheelAnnulus(x, y, radius * outer, radius * inner) + '" fill="' + color + '" fill-rule="evenodd"/>';
+  return '<g class="wheel-icon">' +
+    ring(1, .232, '#202020', 'face') +
+    ring(.945, .805, C.red, 'band') +
+    ring(.295, .232, '#606060', 'hub') + '</g>';
+}
+function drawWheelSetup() {
+  return '<g class="wheel-visual' + (wheelInstallConfirmed ? ' is-installed' : '') + '"><g class="wheel-disk">' +
+    drawWheelIcon(512, 266, 92) + '</g></g>';
+}
+const scanSamples = 19;
+function clock(seconds) {
+  const whole = Math.floor(Math.max(0, seconds || 0));
+  return p2(Math.floor(whole / 60)) + ':' + p2(whole % 60);
+}
+function drawScan() {
+  // Progress and time are the machine's: distance probed so far, and time since it began homing.
+  const probe = machine.status.probe;
+  const progress = clamp(probe.progress || 0);
+  const completed = Math.floor(progress * scanSamples);
+  const time = clock(probe.elapsed_s);
+  const percent = Math.round(progress * 100);
+  $('processInfo').setAttribute('aria-valuenow', percent);
+  $('processInfo').setAttribute('aria-valuetext', percent + '% complete; elapsed time ' + time);
+  $('processInfo').textContent = time;
+  const dots = Array.from({length: scanSamples}, (_, index) => {
+    const along = index / (scanSamples - 1);
+    const x = lerp(GRIND_X1, GRIND_X2, probe.reversed ? 1 - along : along);
+    const y = bladeY(x) + 14;
+    const done = index < completed;
+    const active = index === completed;
+    return (active ? '<g opacity=".3">' + point(x, y, 8.5, 'none', C.red, 1.2) + '</g>' : '') +
+      point(x, y, 4.6, done ? C.red : C.black, done || active ? C.red : C.low, 1.7);
+  }).join('');
+  return atBladeHeight('<g class="scan-points">' + dots + '</g>') + drawTimeReadout(time, 672);
+}
+function drawProfileReview() {
+  // The line is the curve the machine fitted (the path it will grind along, before the
+  // wheel offset). Red dots are probe touches the fit used; rings are touches it rejected.
+  const { points, curve, lengthMm, misses } = reviewProfile;
+  const toView = profileFrame(curve ?? points);
+  const line = (curve ?? points).map(toView).map((sample, index) =>
+    (index ? 'L' : 'M') + sample.x.toFixed(2) + ' ' + sample.y.toFixed(2)).join('');
+  const used = points.filter(sample => sample.used !== false);
+  const rejected = points.filter(sample => sample.used === false);
+  const every = Math.ceil(used.length / 48);
+  const dots = used.filter((_, index) => index % every === 0 || index === used.length - 1);
+  const mark = (sample, ...style) => {
+    const at = toView(sample);
+    return point(at.x, at.y, ...style);
+  };
+  const facts = [];
+  if (Number.isFinite(lengthMm)) {
+    facts.push(Math.round(lengthMm) + ' MM SCANNED', points.length + ' POINTS');
+    if (rejected.length) facts.push(rejected.length + ' REJECTED');
+    if (misses) facts.push(misses + ' MISSED');
+  }
+  return atBladeHeight('<g class="profile-samples">' + path(line, C.blue, 2.8) +
+      dots.map(sample => mark(sample, 3.8, C.red)).join('') +
+      rejected.map(sample => mark(sample, 4.6, C.black, C.low, 1.7)).join('') + '</g>') +
+    (facts.length ? caption(facts.join('  ·  '), 512, 456, 18, C.violet) : '');
+}
+function drawProgress(progress, y = 200, start = 96, end = 928, kind = 'grind') {
+  const head = lerp(start, end, progress);
+  return '<g class="' + kind + '-progress">' +
+    line(start, y, end, y, C.low, 1.7) +
+    (progress > 0 ? line(start, y, head, y, C.mint, 2.8) : '') +
+    point(head, y, 4, C.mint) + '</g>';
+}
+function wheel(x, y, rotation) {
+  return '<g transform="rotate(' + rotation + ' ' + x + ' ' + y + ')">' +
+    drawWheelIcon(x, y, 31) + '</g>';
+}
+function drawTimeReadout(value, x = 80) {
+  return caption('TIME LAPSE', x, 470, 18, C.blue, 'start') +
+    digitRun(value, x, 574, 86, C.blue, 'start');
+}
+function drawGrinding(now) {
+  // Time, passes done and wheel position are the machine's own: the clock runs from the
+  // moment it accepts the cycle count until its last move ends, and a pass counts once
+  // the machine has finished it.
+  const grind = machine.status.grind;
+  const total = grind.passes_total || passes;
+  const completed = Math.min(total, grind.passes_done);
+  const moving = state === 'grinding';
+  const finished = state === 'complete';
+  let tool = '';
+  if (moving && Number.isFinite(grind.position)) {
+    // Status arrives several times a second; ease between reports so the wheel glides.
+    wheelShown = wheelShown === null || machine.mode === 'demo' ? grind.position :
+      wheelShown + (grind.position - wheelShown) * .35;
+    const x = lerp(GRIND_X1, GRIND_X2, clamp(wheelShown));
+    tool = wheel(x, bladeY(x) + 32, now / 3);
+  }
+  const edgeColor = finished ? C.mint : state === 'stopped' ? C.low : C.red;
+  return (moving ? drawProgress(clamp(grind.progress || 0)) : '') +
+    atBladeHeight(path(fullEdge, edgeColor, 3.1) + tool) +
+    drawTimeReadout(clock(grind.elapsed_s)) +
+    caption('CYCLES', 420, 470, 18, C.mint, 'start') +
+    digitRun(p2(completed) + '/' + p2(total), 420, 574, 72, C.mint, 'start');
+}
+function drawFault() {
+  // The machine's own message, wrapped to three lines. The full text is in the server's output.
+  const words = faultMessage.split(/\s+/).flatMap(word => word.match(/.{1,58}/g) ?? []);
+  const lines = [''];
+  for (const word of words) {
+    if ((lines[lines.length - 1] + ' ' + word).trim().length > 58) lines.push('');
+    lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + word).trim();
+  }
+  if (lines.length > 3) {
+    lines.length = 3;
+    lines[2] = lines[2].slice(0, 55) + '…';
+  }
+  const top = 286 - lines.length * 16;
+  return lines.map((text, index) => caption(svgText(text), 512, top + index * 34, 24, C.pale)).join('') +
+    (faultInMotion ? caption('IF THE MACHINE IS STILL MOVING, PRESS THE EMERGENCY STOP.', 512,
+      top + lines.length * 34 + 28, 18, C.red) : '');
+}
+function draw(now) {
+  let overlay = '';
+  switch (state) {
+    case 'home':
+      overlay = '';
+      break;
+    case 'hollow':
+    case 'wheelChange':
+      overlay = drawWheelSetup();
+      break;
+    case 'clamp':
+      overlay = drawClamp(now);
+      break;
+    case 'attachProbe':
+      overlay = drawProbeMount(false);
+      break;
+    case 'scanning':
+      overlay = drawScan();
+      break;
+    case 'review':
+      overlay = drawProfileReview();
+      break;
+    case 'prepareGrinding':
+      $('prepareProbeVisual').innerHTML = drawProbeMount(true, 180, 92.4, .95, !probeAttached);
+      $('prepareHousingVisual').innerHTML = drawHousing(housingClosed, 180, 90.2, 1.65, probeAttached);
+      break;
+    case 'grinding':
+    case 'stopped':
+    case 'complete':
+      overlay = drawGrinding(now);
+      break;
+    case 'fault':
+      overlay = drawFault();
+      break;
+    case 'celebration':
+      if ($('title').hidden && (reduceMotion || celebrationElapsed >= celebrationDuration)) {
+        $('title').hidden = false;
+        announce('ALL DONE.');
+      }
+      overlay = drawCelebrationArt(celebrationElapsed, reduceMotion, celebrationSkater);
+      break;
+    case 'abort':
+      overlay = glyph('home', 448, 236, 128, C.violet);
+      break;
+  }
+  stageOverlay.innerHTML = overlay;
+}
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (now - lastDraw < 30) return;
+  const needsFrame = state === 'scanning' || state === 'grinding' || clampConfirmedAt !== null ||
+    (state === 'celebration' && !reduceMotion && celebrationElapsed < celebrationDuration);
+  if (!needsFrame) return;
+  lastDraw = now;
+
+  if (state === 'clamp' && clampConfirmedAt !== null) {
+    if (now - clampConfirmedAt >= clampLockDuration) {
+      go('attachProbe');
+      return;
+    }
+  }
+  if (state === 'scanning' || state === 'grinding') {
+    const before = state;
+    machine.tick(now);
+    followMachine(now);
+    if (state !== before) return;
+  }
+  if (state === 'celebration') {
+    if (lastFrame !== null) {
+      celebrationElapsed = Math.min(celebrationDuration, celebrationElapsed + Math.min(now - lastFrame, 150));
+    }
+    lastFrame = now;
+  }
+  draw(now);
+}
+function svgPoint(event) {
+  const point = stageSvg.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  return point.matrixTransform(stageSvg.getScreenCTM().inverse());
+}
+function pointerAngle(point) {
+  const localX = (point.x - BLADE_OFFSET_X) / BLADE_SCALE;
+  const localY = (point.y - BLADE_OFFSET_Y) / BLADE_SCALE;
+  return Math.atan2(localY - DIAL_Y, localX - DIAL_X) * 180 / Math.PI;
+}
+stageSvg.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || state !== 'clamp' || clampConfirmedAt !== null || drag) return;
+  if (!event.target.closest('[data-rotary]')) return;
+  const point = svgPoint(event);
+  drag = { id: event.pointerId, angle: pointerAngle(point), point, moved: false };
+  stageSvg.setPointerCapture(event.pointerId);
+  stageSvg.classList.add('dragging');
+});
+stageSvg.addEventListener('pointermove', event => {
+  if (!drag || drag.id !== event.pointerId) return;
+  const point = svgPoint(event);
+  if (Math.hypot(point.x - drag.point.x, point.y - drag.point.y) > 5) drag.moved = true;
+  if (!drag.moved) return;
+  const angle = pointerAngle(point);
+  const delta = (angle - drag.angle + 540) % 360 - 180;
+  drag.angle = angle;
+  clampTurn = clamp(clampTurn + delta / 360);
+  draw(performance.now());
+});
+function endDrag(event) {
+  if (!drag || drag.id !== event.pointerId) return;
+  if (event.type !== 'pointercancel' && !drag.moved) clampTurn = clamp(clampTurn + .25);
+  drag = null;
+  stageSvg.classList.remove('dragging');
+  if (stageSvg.hasPointerCapture(event.pointerId)) stageSvg.releasePointerCapture(event.pointerId);
+  draw(performance.now());
+}
+stageSvg.addEventListener('pointerup', endDrag);
+stageSvg.addEventListener('pointercancel', endDrag);
+$('bladeGraphic').setAttribute('transform', bladeTransform);
+$('bladeGraphic').innerHTML = blade();
+renderState();
+requestAnimationFrame(animate);
+// If the page is reloaded while the machine is running, pick the run up where it is, so
+// STOP and CANCEL are on the screen again. Anything else left over is cleared.
+machine.refresh().then(status => {
+  if (state !== 'home') return;
+  if (status.phase === 'grinding') {
+    passes = status.grind.passes_total;
+    probeAttached = false;
+    housingClosed = profileApproved = true;
+    go('grinding');
+  } else if (status.phase === 'probing') {
+    probeAttached = true;
+    go('scanning');
+  } else {
+    if (status.phase !== 'idle') machine.reset().catch(() => {});
+    renderState();
+  }
+}, () => {});
+
+</script>
+</body>
+</html>
