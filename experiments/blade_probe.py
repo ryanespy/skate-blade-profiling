@@ -125,6 +125,18 @@ class ProbeController:
         self.stream.write(b"!")
         self.stream.flush()
 
+    def stop_now(self):
+        """Feed hold, then soft reset: GRBL drops all queued motion and switches the spindle
+        off at once. It forgets its position, so it must be homed again; every run homes first.
+        Never raises, so the error that led here is the one reported."""
+        try:
+            self.stream.write(b"!")
+            self.stream.write(b"\x18")
+            self.stream.flush()
+            self._log('TX', 'feed hold + soft reset')
+        except Exception as exc:
+            print(f'Could not send the soft reset: {exc}')
+
 
 def probe_blade(controller, *, x_position, z_start, probe_direction, csv_path,
                 x_end=None, x_step=1.0, z_max=4.0,

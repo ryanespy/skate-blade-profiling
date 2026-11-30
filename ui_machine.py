@@ -8,6 +8,8 @@ While it runs, three things it reaches for are answered by the screen instead:
     plot_probe_fit(points, fit)           -> the points and fitted curve go to REVIEW THE PROFILE
     input('Execute ... path? [Y/n]: ')    -> waits for START GRINDING on SELECT CYCLES ('n' if the operator leaves)
     input('How many cutting passes? ...') -> the number chosen on SELECT CYCLES
+    ProbedBlade.send_gcode(...)           -> also given the wheel speed, feed and depth per
+                                             cycle chosen on CHECK THE WHEEL
 
 and ProbeController is subclassed so every probe touch and every grinding pass is reported
 as it happens, and so STOP can cut the conversation with GRBL off.
@@ -26,10 +28,57 @@ WORKFLOW_ARGS = []                        # extra options for run_probing_workfl
 EXPECTED_SCAN_MM = 250                    # only scales the progress dots while probing
 TOE_AT_HIGH_X = True                      # the screen draws the toe on the left; set False if
 #                                           the reviewed curve comes out mirrored
-# ProbedBlade.send_gcode() cuts each pass 0.05 mm deeper than the one before, so N cycles
-# feed (N - 1) x 0.05 mm into the blade. These limits are what the cycles screen offers.
+# ProbedBlade.send_gcode() cuts each pass one depth step deeper than the one before, so N
+# cycles feed (N - 1) x depth into the blade. These limits are what the cycles screen offers.
 PASSES = {'min': 1, 'max': 20, 'default': 5}
+# What CHECK THE WHEEL offers. The operator's last choice is remembered on the screen; the
+# server refuses anything outside these limits. PLACEHOLDERS: set them for your grinder.
+CUT_SETTINGS = {
+    'rpm':   {'min': 1000, 'max': 3600, 'step': 100,  'default': 3000},  # grinding wheel speed
+    'feed':  {'min': 100,  'max': 1000, 'step': 50,   'default': 500},   # cutting feed, mm/min
+    'depth': {'min': 0.01, 'max': 0.10, 'step': 0.01, 'default': 0.05},  # extra depth per cycle, mm
+}
+# GRBL sets spindle speed as a fraction of $30: S{rpm} gives rpm / $30 of full output. This
+# is written to $30 before every cut, so it must be what the grinder actually turns at full
+# output (measure it with a tachometer). It must be at least CUT_SETTINGS['rpm']['max'].
+SPINDLE_FULL_SPEED_RPM = 3600
+SPINUP_S = 3.0        # wait after M3 before the wheel touches the blade
+# The on-screen STOP always halts GRBL (feed hold + soft reset, which also turns the spindle
+# output off). To also cut motor power, wire a relay coil to a Pi GPIO pin, with its contacts
+# in series with the physical e-stop on the motor/grinder supply, and give the pin here.
+# The relay is held on while the server runs, so the machine loses power if the Pi does.
+POWER_RELAY_PIN = None          # BCM pin number, e.g. 17; None = no relay fitted
+POWER_RELAY_ACTIVE_HIGH = True  # False if the relay board switches on when the pin is low
 # --------------------------------------------------------------------------------------------
+
+_relay = None          # gpiozero OutputDevice once setup_power() has run with a pin set
+
+
+def setup_power(simulate):
+    """Switch motor power on through the relay at server start. Simulated runs leave it alone."""
+    global _relay
+    if POWER_RELAY_PIN is None:
+        print('[ui] no power relay fitted: STOP halts GRBL but cannot cut motor power')
+        return
+    if simulate:
+        print(f'[ui] simulated run: power relay on GPIO {POWER_RELAY_PIN} left alone')
+        return
+    from gpiozero import OutputDevice   # on Raspberry Pi OS by default
+    _relay = OutputDevice(POWER_RELAY_PIN, active_high=POWER_RELAY_ACTIVE_HIGH, initial_value=True)
+    print(f'[ui] motor power relay on GPIO {POWER_RELAY_PIN}: ON')
+
+
+def cut_power():
+    if _relay is not None:
+        _relay.off()
+    print('[ui] STOP: motor power relay OFF' if _relay is not None else
+          '[ui] STOP: no power relay to switch off')
+
+
+def restore_power():
+    if _relay is not None:
+        _relay.on()
+        print('[ui] motor power relay ON')
 
 _session = None        # the sharpening now running; set by run()
 _installed = None      # (entry module, workflow module, the repo's own connect())
@@ -37,8 +86,9 @@ _installed = None      # (entry module, workflow module, the repo's own connect(
 
 class _StopGuard:
     """Sits between the repo's controller and the serial port. Once the operator has pressed
-    STOP or CANCEL nothing passes except GRBL's feed-hold character, so no further motion
-    command can reach the machine and the routine unwinds at its next read."""
+    STOP or CANCEL nothing passes except GRBL's feed hold and soft reset (which also stops the
+    grinder), so no further motion command can reach the machine and the routine unwinds at
+    its next read."""
 
     def __init__(self, stream, session):
         self._stream, self._session = stream, session
@@ -50,7 +100,7 @@ class _StopGuard:
         return line
 
     def write(self, data):
-        if data != b'!':
+        if data not in (b'!', b'\x18'):
             self._session.check()
         return self._stream.write(data)
 
@@ -136,9 +186,23 @@ def _install():
         raise RuntimeError('The machine code asked something the screen cannot answer: '
                            + str(prompt).strip())
 
+    original_send = workflow.ProbedBlade.send_gcode
+
+    def send_with_screen_settings(blade, *, pass_count, **options):
+        # The feed, depth and wheel speed picked on CHECK THE WHEEL replace main_vFinal's.
+        if SPINDLE_FULL_SPEED_RPM < CUT_SETTINGS['rpm']['max']:
+            raise RuntimeError('SPINDLE_FULL_SPEED_RPM in ui_machine.py is below the highest '
+                               'wheel speed the screen offers.')
+        cut = _session.cut
+        blade.controller.command(f'$30={SPINDLE_FULL_SPEED_RPM:g}')
+        options.update(cut_feed=cut['feed'], depth_per_pass_mm=cut['depth'],
+                       spindle_rpm=cut['rpm'], spinup_s=SPINUP_S)
+        return original_send(blade, pass_count=pass_count, **options)
+
     entry.plot_probe_fit = show_profile
     entry.input = answer                     # shadows the builtin inside that module only
     workflow.ProbeController = UiController
+    workflow.ProbedBlade.send_gcode = send_with_screen_settings
     _installed = (entry, workflow, workflow.connect)
     return _installed
 

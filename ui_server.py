@@ -12,15 +12,20 @@ The page never talks to GRBL. It sends five commands and reads one status:
 
     POST /api/probe/start     home, probe, fit           (START PROBING on ATTACH THE PROBE)
     POST /api/probe/cancel    feed hold, end the run     (CANCEL while probing)
-    POST /api/grind/start     {"passes": N}              (START GRINDING on SELECT CYCLES)
+    POST /api/grind/start     {"passes": N, "rpm": R,    (START GRINDING on SELECT CYCLES;
+                               "feed": F, "depth": D}     rpm/feed/depth from CHECK THE WHEEL)
     POST /api/grind/stop      feed hold, end the run     (STOP while grinding)
     POST /api/reset           end whatever is running    (returning home)
+    POST /api/estop           halt GRBL now, cut relay   (red STOP, top left of every screen)
+    POST /api/estop/reset     release the latched STOP   (RESET on the STOP screen)
     GET  /api/state           everything the screen draws
 
 Try one by hand:  curl -s localhost:8000/api/state | python3 -m json.tool
 
 STOP and CANCEL send GRBL's feed hold, which is what the repo does on Ctrl+C. That halts the
-carriage. It does not retract Z and it does not switch the grinding motor off.
+carriage. It does not retract Z. While the grinder is running, the cutting code follows the
+hold with a soft reset, which switches the spindle output off; a grinder on its own switch
+keeps running.
 """
 import argparse
 import json
@@ -64,6 +69,7 @@ class Session:
         self.attempts = self.contacts = self.misses = 0
         self.profile = None
         self.passes_total = self.passes_done = 0
+        self.cut = None        # {'rpm', 'feed', 'depth'} sent with START GRINDING
         self.pass_questions = 0
         self.pass_fraction = 0.0
         self.position = None
@@ -128,11 +134,19 @@ class Session:
             self.passes_done, self.pass_fraction = number, 0.0
 
     # -- called by the bridge, on a web request's thread -----------------------------------------
-    def approve(self, passes):
+    def approve(self, passes, cut):
+        self.cut = cut
         self.decision.put(passes)
         deadline = time.monotonic() + 2
         while self.phase == 'probed' and time.monotonic() < deadline:
             time.sleep(0.005)   # so the reply to the screen already says "grinding"
+
+    def emergency_stop(self):
+        """The red STOP: tell the run to end, and halt GRBL at once without waiting for it."""
+        self.stop_requested.set()
+        self.decision.put(None)
+        if self.controller is not None:
+            self.controller.stop_now()   # feed hold + soft reset; never raises
 
     def leave(self):
         moving = self.phase in ('probing', 'grinding')
@@ -196,8 +210,9 @@ class Session:
 class Bridge:
     def __init__(self, simulate=None):
         self.simulate = simulate
-        self.gate = threading.Lock()   # one command at a time
+        self.gate = threading.Lock()   # one command at a time (STOP does not wait for it)
         self.session = None
+        self.estopped = False          # latched by STOP until reset from the screen
 
     def status(self):
         status = {'phase': 'idle', 'error': None,
@@ -210,7 +225,28 @@ class Bridge:
         status['probe']['reversed'] = not ui_machine.TOE_AT_HIGH_X   # scanning starts at high X
         status['simulated'] = self.simulate is not None
         status['passes'] = dict(ui_machine.PASSES)
+        status['cut'] = {name: dict(limits) for name, limits in ui_machine.CUT_SETTINGS.items()}
+        status['estop'] = self.estopped
+        status['power_relay'] = ui_machine.POWER_RELAY_PIN is not None
         return status
+
+    def estop(self, body):
+        """Runs without the gate, so a command that is still being answered cannot delay it."""
+        self.estopped = True
+        session = self.session
+        if session is not None:
+            session.emergency_stop()
+        ui_machine.cut_power()
+
+    def reset_estop(self, body):
+        session = self.session
+        if session is not None and session.thread.is_alive():
+            session.thread.join(STOP_WAIT_S)
+            if session.thread.is_alive():
+                raise RuntimeError(f'The machine code did not stop within {STOP_WAIT_S} s.')
+        self.session = None
+        self.estopped = False
+        ui_machine.restore_power()
 
     def _end(self, session):
         if session is None or not session.thread.is_alive():
@@ -221,6 +257,8 @@ class Bridge:
             raise RuntimeError(f'The machine code did not stop within {STOP_WAIT_S} s.')
 
     def start_probe(self, body):
+        if self.estopped:
+            raise Refused('STOP is active. Reset it on the screen first.')
         session = self.session
         if session is not None and session.phase in ('probing', 'grinding'):
             raise Refused('The machine is already running.')
@@ -235,14 +273,22 @@ class Bridge:
             self.session = None
 
     def start_grind(self, body):
+        if self.estopped:
+            raise Refused('STOP is active. Reset it on the screen first.')
         limits = ui_machine.PASSES
         passes = body.get('passes')
         if isinstance(passes, bool) or not isinstance(passes, int) or not limits['min'] <= passes <= limits['max']:
             raise Refused(f'Cycles must be a whole number from {limits["min"]} to {limits["max"]}.')
+        cut = {}
+        for name, label in (('rpm', 'Wheel speed'), ('feed', 'Feed rate'), ('depth', 'Depth per cycle')):
+            value, low, high = body.get(name), ui_machine.CUT_SETTINGS[name]['min'], ui_machine.CUT_SETTINGS[name]['max']
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+                raise Refused(f'{label} must be from {low:g} to {high:g}.')
+            cut[name] = float(value)
         session = self.session
         if session is None or session.phase != 'probed' or not session.thread.is_alive():
             raise Refused('Probe the blade before grinding.')
-        session.approve(passes)
+        session.approve(passes, cut)
 
     def stop_grind(self, body):
         self._end(self.session)
@@ -254,7 +300,8 @@ class Bridge:
 
 ROUTES = {'/api/probe/start': Bridge.start_probe, '/api/probe/cancel': Bridge.cancel_probe,
           '/api/grind/start': Bridge.start_grind, '/api/grind/stop': Bridge.stop_grind,
-          '/api/reset': Bridge.reset}
+          '/api/reset': Bridge.reset, '/api/estop': Bridge.estop, '/api/estop/reset': Bridge.reset_estop}
+UNGATED = {'/api/estop'}   # never queued behind another command
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -303,8 +350,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(400, 'The request was not a JSON object.')
         print(f'[ui] {self.path} {body or ""}')
         try:
-            with self.bridge.gate:
+            if self.path.split('?', 1)[0] in UNGATED:
                 action(self.bridge, body)
+            else:
+                with self.bridge.gate:
+                    action(self.bridge, body)
         except Refused as exc:
             return self._reply(409, str(exc))
         except Exception as exc:
@@ -336,6 +386,7 @@ def main(argv=None):
         ui_machine.SERIAL_PORT = args.serial
     simulate = {'speed': args.sim_speed, 'blade_mm': args.sim_blade_mm} if args.simulate else None
     Handler.bridge = Bridge(simulate)
+    ui_machine.setup_power(args.simulate)
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True

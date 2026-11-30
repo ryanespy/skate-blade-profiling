@@ -45,7 +45,15 @@ button.muted { --ink:#454b41; border-color:#a9aea4; background:transparent; }
 button.stop { --ink:var(--action-ink); display:flex; align-items:center; justify-content:center; gap:14px; background:var(--brand); border-color:var(--brand); }
 button.stop::before { content:""; width:14px; height:14px; background:currentColor; }
 button.stop svg { width:96px; height:32px; }
-#navigation { position:absolute; left:24px; top:24px; display:flex; gap:10px; }
+#navigation { position:absolute; left:140px; top:16px; display:flex; gap:10px; }
+/* The red STOP. Its own layer, outside #screen: the screen goes inert while a command is
+   answered, and a modal can cover it, but neither may ever block STOP. */
+#estopLayer { position:absolute; top:50%; left:50%; z-index:50; width:1024px; height:600px; transform:translate(-50%,-50%) scale(var(--scale,1)); pointer-events:none; }
+#estop { --ink:#fff; position:absolute; left:16px; top:16px; width:112px; height:48px; min-height:48px; padding:0 16px; pointer-events:auto; color:#fff; background:var(--brand); border:2px solid var(--brand); border-radius:12px; box-shadow:0 2px 8px #e9161e40; }
+#estop svg { height:24px; }
+#estop:hover:not(:disabled) { background:#d0121a; border-color:#d0121a; }
+#estop:active:not(:disabled) { background:#b30f16; border-color:#b30f16; }
+#estop:focus-visible { outline:3px solid var(--pale); outline-offset:3px; }
 #navigation button { --control-height:48px; width:48px; min-height:48px; padding:8px; border-color:transparent; --ink:var(--muted); }
 #navigation button svg { width:27px; height:27px; }
 /* Shown only when the screen is not driving the real machine. */
@@ -82,10 +90,21 @@ button.stop svg { width:96px; height:32px; }
 .prepare-item button.is-confirmed::before { content:""; width:16px; height:9px; flex:none; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-3px) rotate(-45deg); }
 .prepare-item button.is-confirmed svg { width:224px; flex:0 1 224px; }
 #wheelPicker { position:absolute; inset:0; pointer-events:none; }
-#wheelPicker label { position:absolute; left:312px; top:374px; width:400px; font-size:20px; font-weight:500; line-height:24px; text-align:center; }
-#wheelPicker .picker-controls { position:absolute; left:386px; top:408px; width:252px; height:88px; pointer-events:auto; }
+#wheelPicker label { position:absolute; left:72px; top:374px; width:400px; font-size:20px; font-weight:500; line-height:24px; text-align:center; }
+#wheelPicker .picker-controls { position:absolute; left:146px; top:408px; width:252px; height:88px; pointer-events:auto; }
 #hollowValue { display:block; width:252px; height:88px; padding:0; background:transparent; }
 #hollowValue svg { display:block; width:100%; height:100%; pointer-events:none; }
+/* Grinding settings, beside the wheel on CHECK THE WHEEL. */
+#cutSettings { position:absolute; left:528px; top:150px; width:448px; }
+.cut-row { display:grid; grid-template-columns:64px 1fr 64px; grid-template-rows:30px 72px; column-gap:16px; align-items:center; height:112px; }
+.cut-row + .cut-row { border-top:1px solid #e6e8e3; padding-top:4px; }
+.cut-label { grid-column:1 / -1; color:var(--muted); font-size:17px; font-weight:600; letter-spacing:.12em; line-height:30px; text-align:center; }
+.cut-row button { --control-height:64px; width:64px; height:64px; min-height:64px; padding:0; border-radius:50%; --ink:var(--pale); border-color:#b9beb4; background:#f9faf780; }
+.cut-row button svg { width:48px; height:29px; }
+.cut-value { display:flex; align-items:flex-end; justify-content:center; gap:10px; }
+.cut-value svg { display:block; flex:none; }
+.cut-unit { color:var(--muted); font-size:18px; font-weight:600; letter-spacing:.06em; line-height:1; }
+#cutSummary { position:absolute; left:0; right:0; top:322px; margin:0; color:var(--muted); font-size:18px; font-weight:600; letter-spacing:.08em; text-align:center; }
 .picker-number { animation:size-in .13s ease-out; }
 @keyframes size-in { from { opacity:.55; } to { opacity:1; } }
 #wheelStatus { position:absolute; left:328px; top:532px; width:400px; display:flex; align-items:center; justify-content:center; gap:11px; color:var(--muted); font-size:18px; line-height:24px; font-weight:500; }
@@ -214,6 +233,7 @@ button.stop svg { width:96px; height:32px; }
       <button id="plus" class="cycle-step" aria-label="Increase sharpening cycles by 1">+1</button>
       <button id="plusFive" class="cycle-step cycle-step-five" aria-label="Increase sharpening cycles by 5">+5</button>
     </div>
+    <p id="cutSummary"></p>
   </div>
   <section id="wheelPicker" aria-label="Choose wheel hollow" hidden>
     <label id="hollowLabel">INSTALLED WHEEL · RADIUS OF HOLLOW</label>
@@ -221,6 +241,7 @@ button.stop svg { width:96px; height:32px; }
       <output id="hollowValue" aria-live="polite"></output>
     </div>
   </section>
+  <section id="cutSettings" aria-label="Grinding settings" hidden></section>
   <div id="wheelStatus" role="status" hidden><span class="wheel-status-dot" aria-hidden="true"></span><span id="wheelStatusLabel">WAITING FOR WHEEL CHANGE</span></div>
   <section id="prepareControls" aria-label="Prepare for grinding" hidden>
     <div id="prepareProbeStep" class="prepare-item" role="group" aria-label="Remove probe"><svg id="prepareProbeVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmProbeRemoval" type="button" hidden></button></div>
@@ -240,6 +261,7 @@ button.stop svg { width:96px; height:32px; }
   </div>
   <div id="live" class="sr" aria-live="polite"></div>
 </main>
+<div id="estopLayer"><button id="estop" type="button" aria-label="Emergency stop: halt the machine and cut motor power">STOP</button></div>
 <script>
 'use strict';
 
@@ -268,6 +290,17 @@ const strokeScale = 1.23;
 const scanDuration = 4400;
 const demoPassDuration = 1000;
 const demoPassLimits = { min: 1, max: 60, default: 20 };
+// On the machine these come from CUT_SETTINGS in ui_machine.py.
+const demoCutLimits = {
+  rpm: { min: 1000, max: 3600, step: 100, default: 3000 },
+  feed: { min: 100, max: 1000, step: 50, default: 500 },
+  depth: { min: 0.01, max: 0.1, step: 0.01, default: 0.05 }
+};
+const cutFields = [
+  { key: 'rpm', label: 'WHEEL SPEED', unit: 'RPM', name: 'wheel speed' },
+  { key: 'feed', label: 'FEED RATE', unit: 'MM/MIN', name: 'feed rate' },
+  { key: 'depth', label: 'DEPTH PER CYCLE', unit: 'MM', name: 'depth per cycle' }
+];
 const hollowOptions = ['3/8', '7/16', '1/2', '9/16', '5/8', '3/4', '7/8', '1'];
 const clampLockDuration = reduceMotion ? 180 : 850;
 
@@ -715,6 +748,7 @@ let installedHollow = readInstalledHollow();
 let pendingHollow = installedHollow;
 let wheelInstallConfirmed = false;
 let passes = demoPassLimits.default;
+let cutSettings = null;   // { rpm, feed, depth }; read once the machine's limits are known
 let celebrationElapsed = 0;
 function readNextCelebrationSkater() {
   try {
@@ -741,6 +775,10 @@ let wheelShown = null;
 let faultMessage = '';
 let faultInMotion = false;
 let commandPending = false;
+let estopLatched = false;    // set by the red STOP; only RESET on the STOPPED screen clears it
+let estopConfirmed = null;   // null: waiting for the machine · true: it stopped · false: not reached
+let estopResetError = '';
+let estopResetting = false;
 
 // ── Machine link ─────────────────────────────────────────────────────────────────────────
 // This screen times nothing itself. Every scan and grind readout is drawn from
@@ -753,6 +791,7 @@ function idleStatus() {
     error: null,
     simulated: false,
     passes: demoPassLimits,
+    cut: demoCutLimits,
     probe: { progress: 0, elapsed_s: 0, attempts: 0, contacts: 0, misses: 0, reversed: false },
     grind: { passes_total: 0, passes_done: 0, progress: 0, position: null, elapsed_s: 0 }
   };
@@ -771,6 +810,8 @@ function createDemoMachine() {
     begin('grinding');
   };
   link.stopGrind = async () => { if (link.status.phase === 'grinding') link.status.phase = 'stopped'; };
+  link.estop = async () => { link.status = idleStatus(); };
+  link.resetEstop = async () => {};
   link.lost = () => false;
   link.tick = now => {
     const { phase, probe, grind } = link.status;
@@ -857,9 +898,17 @@ function createLiveMachine(isRunning) {
   link.refresh = () => send('state');
   link.startProbe = () => send('probe/start', {});
   link.cancelProbe = () => send('probe/cancel', {});
-  link.startGrind = count => send('grind/start', { passes: count });
+  link.startGrind = (count, cut) => send('grind/start', { passes: count, ...cut });
   link.stopGrind = () => send('grind/stop', {});
   link.reset = () => send('reset', {});
+  link.estop = async () => {
+    epoch++;   // a status poll already on its way predates the stop
+    const reply = await request('estop', {}, 3000);
+    link.status = reply.status;
+    lastAnswer = performance.now();
+    if (!reply.ok) throw new Error(reply.error || 'The machine refused STOP.');
+  };
+  link.resetEstop = () => send('estop/reset', {}, 20000);
   link.lost = now => now - lastAnswer > 3000;
   link.tick = () => {};
   return link;
@@ -883,11 +932,14 @@ const titles = {
   stopped: ['GRINDING STOPPED', 'Inspect the skate and machine before starting a new sharpening.'],
   complete: ['GRINDING COMPLETE', 'Switch off the motor. Release the skate, then finish with manual honing.'],
   abort: ['LEAVE THIS SHARPENING?', 'Release the skate and leave the machine ready for the next setup.'],
-  fault: ['MACHINE FAULT', '']
+  fault: ['MACHINE FAULT', ''],
+  estop: ['STOPPED', 'Check the machine, then press reset.']
 };
 
 function fit() {
-  screen.style.setProperty('--scale', Math.min(innerWidth / 1024, innerHeight / 600));
+  for (const element of [screen, $('estopLayer')]) {
+    element.style.setProperty('--scale', Math.min(innerWidth / 1024, innerHeight / 600));
+  }
 }
 addEventListener('resize', fit);
 fit();
@@ -932,6 +984,33 @@ async function command(send, done, inMotion = false) {
   if (failure) fault(failure.message, inMotion);
   else done();
 }
+function pressEstop(event) {
+  event?.preventDefault?.();
+  if (!estopLatched || estopConfirmed === false) {
+    estopLatched = true;
+    estopConfirmed = null;
+    estopResetError = '';
+    go('estop');
+  }
+  machine.estop().then(() => { estopConfirmed = true; }, () => { estopConfirmed ??= false; })
+    .finally(() => { if (state === 'estop') draw(performance.now()); });
+}
+async function resetEstop() {
+  if (state !== 'estop' || estopResetting || estopConfirmed === null) return;
+  estopResetting = true;
+  estopResetError = '';
+  try {
+    await machine.resetEstop();
+  } catch (error) {
+    estopResetError = error.message;
+    estopResetting = false;
+    draw(performance.now());
+    return;
+  }
+  estopResetting = false;
+  estopLatched = false;
+  home();
+}
 function fault(message, inMotion = false) {
   faultMessage = message;
   faultInMotion = inMotion;
@@ -945,9 +1024,11 @@ function beginSetup() {
   profileApproved = false;
   pendingHollow = installedHollow;
   wheelInstallConfirmed = false;
+  cutSettings = readCutSettings();
   go('hollow');
 }
 function go(next) {
+  if (estopLatched && next !== 'estop') return;
   const previous = state;
   drag = null;
   stageSvg.classList.remove('dragging');
@@ -1085,7 +1166,7 @@ function cyclesAllowed() {
 function startGrinding() {
   if (state !== 'selectCycles' || !profileApproved || probeAttached || !housingClosed || !cyclesAllowed()) return;
   // One cycle on this screen is one grinding pass on the machine.
-  command(() => machine.startGrind(passes), () => go('grinding'));
+  command(() => machine.startGrind(passes, currentCutSettings()), () => go('grinding'));
 }
 function stopGrinding() {
   if (state !== 'grinding') return;
@@ -1115,10 +1196,69 @@ function updatePasses(change) {
   updatePassControls();
   draw(performance.now());
 }
+function stepDecimals(step) {
+  return (String(step).split('.')[1] || '').length;
+}
+// Keeps a value inside the machine's limits and on its step, without float drift.
+function snapCut(key, value) {
+  const { min, max, step } = machine.status.cut[key];
+  const steps = Math.round((clamp(value, min, max) - min) / step);
+  return Number(clamp(min + steps * step, min, max).toFixed(stepDecimals(step)));
+}
+function formatCut(key, value) {
+  return value.toFixed(stepDecimals(machine.status.cut[key].step));
+}
+function readCutSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('figure-skate-cut-settings')) || {}; } catch {}
+  return Object.fromEntries(cutFields.map(({ key }) => [key,
+    snapCut(key, Number.isFinite(saved[key]) ? saved[key] : machine.status.cut[key].default)]));
+}
+function currentCutSettings() {
+  cutSettings ??= readCutSettings();
+  return cutSettings;
+}
+function updateCut(key, direction) {
+  if (!['hollow', 'wheelChange'].includes(state)) return;
+  const settings = currentCutSettings();
+  settings[key] = snapCut(key, settings[key] + direction * machine.status.cut[key].step);
+  try { localStorage.setItem('figure-skate-cut-settings', JSON.stringify(settings)); } catch {}
+  updateCutControls();
+}
+function updateCutControls() {
+  const settings = currentCutSettings();
+  for (const { key, unit, name } of cutFields) {
+    const text = formatCut(key, settings[key]);
+    const width = Math.ceil(digitWidth(text, 40)) + 2;
+    $(key + 'Value').innerHTML = '<svg width="' + width + '" height="40" viewBox="0 0 ' + width + ' 40" aria-hidden="true">' +
+      digitRun(text, 0, 40, 40, C.pale, 'start') + '</svg><span class="cut-unit" aria-hidden="true">' + unit + '</span>';
+    $(key + 'Value').setAttribute('aria-label', name + ' ' + text + ' ' + unit.toLowerCase());
+    const { min, max } = machine.status.cut[key];
+    $(key + 'Down').disabled = settings[key] <= min;
+    $(key + 'Up').disabled = settings[key] >= max;
+  }
+}
+function buildCutSettings() {
+  const sign = value => '<svg viewBox="0 0 80 48" aria-hidden="true">' + digitRun(value, 40, 44, 40, C.pale) + '</svg>';
+  $('cutSettings').innerHTML = cutFields.map(({ key, label, name }) =>
+    '<div class="cut-row" role="group" aria-label="' + name + '">' +
+    '<span class="cut-label" aria-hidden="true">' + label + '</span>' +
+    '<button id="' + key + 'Down" class="cycle-step" type="button" aria-label="Decrease ' + name + '">' + sign('−') + '</button>' +
+    '<output id="' + key + 'Value" class="cut-value" aria-live="polite"></output>' +
+    '<button id="' + key + 'Up" class="cycle-step" type="button" aria-label="Increase ' + name + '">' + sign('+') + '</button>' +
+    '</div>').join('');
+  for (const { key } of cutFields) {
+    $(key + 'Down').onclick = () => updateCut(key, -1);
+    $(key + 'Up').onclick = () => updateCut(key, 1);
+  }
+}
 function updatePassControls() {
   $('passCount').innerHTML = '<svg viewBox="0 0 160 116" aria-hidden="true">' +
     digitRun(p2(passes), 80, 108, 100, C.mint) + '</svg>';
   $('passCount').setAttribute('aria-label', passes + ' sharpening cycles');
+  const cut = currentCutSettings();
+  $('cutSummary').textContent = 'WHEEL ' + formatCut('rpm', cut.rpm) + ' RPM · FEED ' + formatCut('feed', cut.feed) +
+    ' MM/MIN · ' + formatCut('depth', cut.depth) + ' MM DEEPER EACH CYCLE';
   for (const [id, change] of [['minusFive', -5], ['minus', -1], ['plus', 1], ['plusFive', 5]]) {
     $(id).innerHTML = '<svg viewBox="0 0 80 48" aria-hidden="true">' +
       digitRun((change > 0 ? '+' : '−') + Math.abs(change), 40, 38, 28, C.pale) + '</svg>';
@@ -1163,11 +1303,13 @@ function renderState() {
   $('title').innerHTML = originalDisplayFont ? svgText(title) : wordSvg(title, 'black');
   $('instruction').textContent = instruction;
   $('title').className = (originalDisplayFont ? 'original-type ' : '') +
-    (state === 'stopped' || state === 'fault' ? 'red' : state === 'complete' ? 'mint' : '');
-  $('home').hidden = state === 'home';
+    (state === 'stopped' || state === 'fault' || state === 'estop' ? 'red' : state === 'complete' ? 'mint' : '');
+  $('home').hidden = state === 'home' || state === 'estop';
   $('home').disabled = false;
   $('passSettings').hidden = state !== 'selectCycles';
   $('wheelPicker').hidden = !wheelSetup;
+  $('cutSettings').hidden = !wheelSetup;
+  if (wheelSetup) updateCutControls();
   $('wheelStatus').hidden = !wheelSetup || (state === 'hollow' && !wheelInstallConfirmed);
   $('wheelStatus').className = state === 'wheelChange' ? 'waiting' : 'confirmed';
   $('wheelStatusLabel').textContent = state === 'wheelChange' ? 'WAITING FOR WHEEL CHANGE' : 'WHEEL INSTALLED';
@@ -1253,6 +1395,9 @@ function renderState() {
     case 'fault':
       setButton(primary, 'RETURN HOME', home, 'muted', 'HOME');
       break;
+    case 'estop':
+      setButton(primary, 'RESET', resetEstop, 'muted');
+      break;
   }
   if (state !== 'abort') announce(state === 'celebration' && $('title').hidden ?
     'Sharpening complete.' : title + '. ' + instruction);
@@ -1284,7 +1429,7 @@ function closeHollowPicker(restoreFocus = true) {
   hollowModalOpen = false;
   $('hollowModal').hidden = true;
   secondary.setAttribute('aria-expanded', 'false');
-  for (const id of ['navigation', 'wheelPicker', 'actions', 'stageSvg']) $(id).inert = false;
+  for (const id of ['navigation', 'wheelPicker', 'cutSettings', 'actions', 'stageSvg']) $(id).inert = false;
   if (restoreFocus && ['hollow', 'wheelChange'].includes(state)) {
     secondary.focus();
     if (wasOpen) wakeGuardUntil = performance.now() + 250;
@@ -1314,7 +1459,7 @@ function openHollowPicker() {
   hollowModalOpen = true;
   $('hollowModal').hidden = false;
   secondary.setAttribute('aria-expanded', 'true');
-  for (const id of ['navigation', 'wheelPicker', 'actions', 'stageSvg']) $(id).inert = true;
+  for (const id of ['navigation', 'wheelPicker', 'cutSettings', 'actions', 'stageSvg']) $(id).inert = true;
   $('hollowOption' + hollowOptions.indexOf(pendingHollow)).focus();
 }
 $('closeHollow').onclick = () => closeHollowPicker();
@@ -1457,7 +1602,7 @@ function drawWheelIcon(x, y, radius) {
 }
 function drawWheelSetup() {
   return '<g class="wheel-visual' + (wheelInstallConfirmed ? ' is-installed' : '') + '"><g class="wheel-disk">' +
-    drawWheelIcon(512, 266, 92) + '</g></g>';
+    drawWheelIcon(272, 266, 92) + '</g></g>';
 }
 const scanSamples = 19;
 function clock(seconds) {
@@ -1550,6 +1695,20 @@ function drawGrinding(now) {
     caption('CYCLES', 420, 470, 18, C.mint, 'start') +
     digitRun(p2(completed) + '/' + p2(total), 420, 574, 72, C.mint, 'start');
 }
+function drawEstop() {
+  const lines = estopConfirmed === null ? [['Stopping…', C.pale]] :
+    estopConfirmed === false ? [['The stop did not reach the machine controller.', C.pale],
+      ['USE THE PHYSICAL EMERGENCY STOP NOW.', C.red]] :
+    machine.status.power_relay ? [['Motion halted and motor power cut.', C.pale],
+      ['Check the machine, then press reset.', C.pale]] :
+    [['Motion halted and the grinder output switched off.', C.pale],
+      ['MOTOR POWER IS STILL ON: USE THE PHYSICAL EMERGENCY STOP TO CUT IT.', C.red],
+      ['Check the machine, then press reset.', C.pale]];
+  if (estopResetError) lines.push([estopResetError, C.red]);
+  const top = 300 - lines.length * 20;
+  return lines.map(([text, color], index) =>
+    caption(svgText(text), 512, top + index * 42, color === C.red ? 18 : 24, color)).join('');
+}
 function drawFault() {
   // The machine's own message, wrapped to three lines. The full text is in the server's output.
   const words = faultMessage.split(/\s+/).flatMap(word => word.match(/.{1,58}/g) ?? []);
@@ -1600,6 +1759,9 @@ function draw(now) {
       break;
     case 'fault':
       overlay = drawFault();
+      break;
+    case 'estop':
+      overlay = drawEstop();
       break;
     case 'celebration':
       if ($('title').hidden && (reduceMotion || celebrationElapsed >= celebrationDuration)) {
@@ -1684,11 +1846,21 @@ stageSvg.addEventListener('pointerup', endDrag);
 stageSvg.addEventListener('pointercancel', endDrag);
 $('bladeGraphic').setAttribute('transform', bladeTransform);
 $('bladeGraphic').innerHTML = blade();
+buildCutSettings();
+$('estop').innerHTML = wordSvg('STOP', 'black');
+$('estop').addEventListener('pointerdown', pressEstop);
+$('estop').addEventListener('click', event => { if (event.detail === 0) pressEstop(event); });
 renderState();
 requestAnimationFrame(animate);
 // If the page is reloaded while the machine is running, pick the run up where it is, so
 // STOP and CANCEL are on the screen again. Anything else left over is cleared.
 machine.refresh().then(status => {
+  if (status.estop) {
+    estopLatched = true;
+    estopConfirmed = true;
+    go('estop');
+    return;
+  }
   if (state !== 'home') return;
   if (status.phase === 'grinding') {
     passes = status.grind.passes_total;

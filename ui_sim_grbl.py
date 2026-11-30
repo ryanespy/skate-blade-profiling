@@ -5,7 +5,7 @@ serial port. Everything above it is the real code: homing.gcode is sent, probe_b
 the spline is fitted, the pass files are generated and streamed. Only the metal is imaginary.
 
 It speaks the part of the GRBL protocol the repo uses: `$I`, `$$`, `$n=v`, `$HX`/`$HZ`,
-G1, G38.3, G92, M2, and the realtime characters `?`, `!`, `~` and Ctrl-X. Settings are the
+G1, G4, G38.3, G92, M2, M3/M5 with S, and the realtime characters `?`, `!`, `~` and Ctrl-X. Settings are the
 ones the real controller reported on 2026-11-19 (output/serial_20261119_212257.log).
 """
 import collections
@@ -48,6 +48,8 @@ class FakeGrbl:
         self.offset = [0.0, 0.0, 0.0]        # G92: work = machine - offset
         self.feed = 0.0                      # current speed, for status reports
         self.feed_word = 0.0                 # modal F word
+        self.spindle = 0.0                   # spindle speed now (0 = off)
+        self.speed_word = 0.0                # modal S word
         self._say("Grbl 1.1h ['$' for help]", "[MSG:'$H'|'$X' to unlock]")
 
     # -- the serial.Serial surface the repo touches ---------------------------------------
@@ -128,7 +130,7 @@ class FakeGrbl:
 
     def _status(self):
         x, y, z = self.mpos
-        return (f'<{self.state}|MPos:{x:.3f},{y:.3f},{z:.3f}|FS:{self.feed:.0f},0'
+        return (f'<{self.state}|MPos:{x:.3f},{y:.3f},{z:.3f}|FS:{self.feed:.0f},{self.spindle:.0f}'
                 + ('|Pn:P' if self._touching() else '') + '>')
 
     def _reset(self):
@@ -137,6 +139,7 @@ class FakeGrbl:
         self._lines.clear()
         self._partial.clear()
         self.offset = [0.0, 0.0, 0.0]
+        self.spindle = 0.0                   # a soft reset switches the spindle off
         self.state = 'Alarm' if moving or self.state == 'Alarm' else 'Idle'
         self._say("Grbl 1.1h ['$' for help]")
 
@@ -211,6 +214,18 @@ class FakeGrbl:
         codes = set(re.findall(r'[GM]\d+(?:\.\d+)?', line))
         if 'F' in words:
             self.feed_word = words['F']
+        if 'S' in words:
+            self.speed_word = words['S']
+        if codes & {'M3', 'M4'}:
+            self.spindle = min(self.speed_word, self.settings[30])   # GRBL clamps S to $30
+        if codes & {'M5', 'M2', 'M30'}:
+            self.spindle = 0.0
+        if 'G4' in codes:   # dwell: GRBL answers once the queue has run and the time has passed
+            self._plan.append({'start': list(self.mpos), 'target': list(self.mpos),
+                               'seconds': words.get('P', 0.0), 'spent': 0.0,
+                               'then': lambda: self._say('ok'), 'feed': 0.0})
+            self.state = 'Run'
+            return None
         feed = self.feed_word
         axes = {index: words[letter] for index, letter in ((0, 'X'), (1, 'Y'), (2, 'Z')) if letter in words}
         if 'G92' in codes:

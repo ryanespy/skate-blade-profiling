@@ -109,6 +109,12 @@ def probe_and_cut():
     cut_feed = 500.0
     homing_search_feed = 1500.0
     homing_approach_feed = 530.0
+
+    # Grinding settings. The touchscreen (ui_server.py) replaces cut_feed and these with
+    # the values picked on CHECK THE WHEEL.
+    depth_per_pass_mm = 0.05  # each pass after the first cuts this much deeper
+    spindle_rpm = None        # None: the grinder is on its own switch. A number starts it
+    #                           with M3 and stops it with M5 (GRBL $30 = rpm at full output).
     with run_probing_workflow(
         x_offset_mm=x_offset_mm, z_offset_mm=z_offset_mm,
         probe_feed=probe_feed, travel_feed=travel_feed, x_feed=x_feed,
@@ -127,7 +133,8 @@ def probe_and_cut():
                     except ValueError:
                         pass
                     print('Enter a positive whole number of passes.')
-                job.send_gcode(pass_count=pass_count)
+                job.send_gcode(pass_count=pass_count, depth_per_pass_mm=depth_per_pass_mm,
+                               spindle_rpm=spindle_rpm)
                 break
             if answer in ('n', 'no'):
                 print('Cut skipped. Measurements and generated G-code are saved.')

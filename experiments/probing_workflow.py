@@ -20,51 +20,89 @@ class ProbedBlade:
     csv_path: Path
     args: argparse.Namespace
 
-    def send_gcode(self, *, pass_count):
-        """Execute on the original connection, retaining the homed origin."""
+    def send_gcode(self, *, pass_count, cut_feed=None, depth_per_pass_mm=0.05,
+                   spindle_rpm=None, spinup_s=3.0):
+        """Execute on the original connection, retaining the homed origin.
+
+        cut_feed: cutting speed in mm/min (default: --cut-feed).
+        depth_per_pass_mm: each pass after the first cuts this much deeper in Z.
+        spindle_rpm: None leaves the grinder on its own switch. A number starts it with
+            M3 before the first pass, waits spinup_s, and stops it with M5 after the retract.
+            GRBL scales it against $30, so $30 must be the grinder's rpm at full output.
+        """
         if isinstance(pass_count, bool) or not isinstance(pass_count, int) or pass_count < 1:
             raise ValueError('Pass count must be a positive integer')
         controller, args, path = self.controller, self.args, self.path
+        cut_feed = float(args.cut_feed if cut_feed is None else cut_feed)
+        if not (np.isfinite(cut_feed) and cut_feed > 0):
+            raise ValueError('Cut feed must be a positive number of mm/min')
+        depth_per_pass_mm = float(depth_per_pass_mm)
+        if not (np.isfinite(depth_per_pass_mm) and 0 <= depth_per_pass_mm <= 0.5):
+            raise ValueError('Depth per pass must be from 0 to 0.5 mm')
+        if spindle_rpm is not None:
+            spindle_rpm = float(spindle_rpm)
+            if not (np.isfinite(spindle_rpm) and spindle_rpm > 0):
+                raise ValueError('Spindle speed must be a positive number of rpm')
         state, _ = controller.status()
         if state != 'Idle':
             raise RuntimeError(f'Cannot start cut from {state}')
         settings = {}
         for line in controller.command('$$'):
-            if line.startswith(('$130=', '$132=', '$27=')):
+            if line.startswith(('$130=', '$132=', '$27=', '$30=')):
                 key, value = line[1:].split('=', 1)
                 settings[int(key)] = float(value)
+        if spindle_rpm is not None and spindle_rpm > settings[30]:
+            raise ValueError(f'Spindle speed {spindle_rpm:g} rpm is above GRBL $30={settings[30]:g}, '
+                             'the speed at full output; no cut sent')
         limits = np.array([settings[130], settings[132]]) - 2 * settings[27]
         # The base path runs in negative X. Multi-pass cuts start in positive X.
         first_path = path[::-1] if pass_count > 1 else path
         passes = []
         for index in range(pass_count):
             direction = first_path if index % 2 == 0 else first_path[::-1]
-            passes.append(direction + np.array([0.0, index * 0.05]))
+            passes.append(direction + np.array([0.0, index * depth_per_pass_mm]))
         for pass_path in passes:
             if not np.isfinite(pass_path).all() or np.any(pass_path < 0) or np.any(pass_path > limits):
                 raise ValueError('A cutting pass exceeds configured X/Z travel; no cut sent')
         files = []
         for index, pass_path in enumerate(passes, start=1):
             filename = self.gcode_path.with_name(f'{self.gcode_path.stem}_pass_{index}.gcode')
-            generate_gcode(pass_path, feed_rate=args.cut_feed, filename=filename,
-                           end_program=index == pass_count)
+            # M2 also switches the spindle off, so with the grinder under control the program
+            # ends with M5 after the retract instead of at the end of the last pass.
+            generate_gcode(pass_path, feed_rate=cut_feed, filename=filename,
+                           end_program=index == pass_count and spindle_rpm is None)
             files.append(filename)
         start_x = float(first_path[0, 0])
         distance = args.x_position + abs(start_x)
         controller.move(x=start_x, feed=args.x_feed,
                         timeout=60 * (distance + 5) / args.x_feed + 30)
-        current_z = args.z_start
-        for index, (pass_path, filename) in enumerate(zip(passes, files), start=1):
-            print(f'Cutting pass {index}/{pass_count}: Z shift +{(index - 1) * 0.05:.2f} mm')
-            # Consecutive passes share an X endpoint. Set the next Z before reversing.
-            start_z = float(pass_path[0, 1])
-            controller.move(z=start_z, feed=args.probe_feed,
-                            timeout=60 * abs(start_z - current_z) / args.probe_feed + 30)
-            duration = float(np.linalg.norm(np.diff(pass_path, axis=0), axis=1).sum()) * 60 / args.cut_feed
-            controller.run_file(filename, timeout=duration + 60)
-            current_z = float(pass_path[-1, 1])
-        controller.move(z=args.z_start, feed=args.travel_feed,
-                        timeout=60 * abs(current_z - args.z_start) / args.travel_feed + 30)
+        spindle_on = False
+        try:
+            if spindle_rpm is not None:
+                print(f'Starting grinder at {spindle_rpm:g} rpm')
+                spindle_on = True   # set first: a failure while M3 is in flight must still stop it
+                controller.command(f'M3 S{spindle_rpm:g}')
+                controller.command(f'G4 P{spinup_s:g}', timeout=spinup_s + 15)  # reach speed before contact
+            current_z = args.z_start
+            for index, (pass_path, filename) in enumerate(zip(passes, files), start=1):
+                print(f'Cutting pass {index}/{pass_count}: Z shift +{(index - 1) * depth_per_pass_mm:.2f} mm')
+                # Consecutive passes share an X endpoint. Set the next Z before reversing.
+                start_z = float(pass_path[0, 1])
+                controller.move(z=start_z, feed=args.probe_feed,
+                                timeout=60 * abs(start_z - current_z) / args.probe_feed + 30)
+                duration = float(np.linalg.norm(np.diff(pass_path, axis=0), axis=1).sum()) * 60 / cut_feed
+                controller.run_file(filename, timeout=duration + 60)
+                current_z = float(pass_path[-1, 1])
+            controller.move(z=args.z_start, feed=args.travel_feed,
+                            timeout=60 * abs(current_z - args.z_start) / args.travel_feed + 30)
+            if spindle_on:
+                controller.command('M5')
+                spindle_on = False
+                print('Grinder stopped')
+        except BaseException:
+            if spindle_on:
+                controller.stop_now()   # a feed hold alone would leave the wheel spinning
+            raise
         print(f'All {pass_count} cut passes complete; Z retracted.')
 
 
