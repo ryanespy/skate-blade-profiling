@@ -14,8 +14,8 @@ html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(-
 body { font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
 #screen { position:absolute; top:50%; left:50%; width:1024px; height:600px; transform:translate(-50%,-50%) scale(var(--scale,1)); overflow:hidden; border-radius:var(--corner-screen); background:var(--screen); border:0; box-shadow:none; color:var(--pale); user-select:none; }
 #stageSvg { display:block; width:100%; height:100%; touch-action:none; }
-#brandHome { position:absolute; left:50%; top:50%; width:560px; height:208px; transform:translate(-50%,-50%); pointer-events:none; }
-#redLogo { position:relative; width:100%; height:100%; }
+#brandHome { position:absolute; left:50%; top:50%; width:560px; height:225px; transform:translate(-50%,-50%); pointer-events:none; }
+#redLogo { position:relative; width:100%; height:100%; transform:translate(-24px,12px); }
 #redLogo>svg { position:absolute; inset:0; width:100%; height:100%; }
 .brand-outline { opacity:0; animation:brand-trace 1.6s cubic-bezier(.2,.7,.2,1) both; }
 .brand-fill { animation:brand-fill 1.6s cubic-bezier(.2,.7,.2,1) both; }
@@ -221,12 +221,12 @@ button.stop svg { width:96px; height:32px; }
     <g id="bladeGraphic"></g><g id="stageOverlay"></g>
   </svg>
   <div id="brandHome" hidden>
-    <div id="redLogo" role="img" aria-label="RED, with a figure skate blade beneath the letters">
-      <svg class="brand-outline" viewBox="-3 -3 966 363" aria-hidden="true">
-        <defs><path id="redArtwork" fill-rule="evenodd" d="     M0 1 H211     C272 1 304 24 304 68     C304 109 275 131 231 140     C262 146 279 165 298 195     L330 246 V1 H610 V54 H435 V94 H598 V144 H435 V193 H647 V1 H815     C912 1 960 44 960 126     C960 166 950 195 927 216     C915 227 923 239 940 249     L959 262 945 265 943 276 936 279 937 286 930 290 930 297 921 300 920 306 913 309 914 316 904 320 904 331 885 327     C819 342 711 352 582 355     C383 361 175 354 0 341     C0 316 7 302 27 298     L93 289     C130 284 159 255 162 222     C166 181 151 150 119 150     H104 V250 H0 Z      M104 51 V101 H151     C183 101 199 94 199 76     C199 59 183 51 154 51 Z      M752 58 V193 H796     C839 193 854 173 854 125     C854 79 839 58 793 58 Z      M201 251     C209 275 221 287 247 287     H562     C589 287 598 276 604 251 Z      M678 250     C686 274 697 286 720 286     C761 286 813 284 842 277     C857 271 864 259 869 243     C852 248 835 250 816 250 Z"/></defs>
+    <div id="redLogo" role="img" aria-label="RED skating logo">
+      <svg class="brand-outline" viewBox="-3 -3 966 388.08" aria-hidden="true">
+        <defs><path id="redArtwork" fill-rule="evenodd" d="M268.37 0H431.64L492.21 51.47L408.66 90.49Z M0 320.32L660.51 0H931.75Z M523.33 168.78L559.96 155.61L723.47 299.01Z M585.1 148.67L661.95 119.7L784.52 269.57C881 280 960 297 960 321.8C960 356.2 803.8 382.08 609.9 382.08C477.4 382.08 349 371.3 293.51 347.37C353 363.8 462 370.11 580.3 370.11C674 370.11 762 364.3 826.41 353.6Z M785.96 271.48L849.16 350.48C898 340 929.84 327.9 929.84 315.5C929.84 297 865 281.8 785.96 271.48Z"/></defs>
         <use href="#redArtwork" fill="none" stroke="var(--brand)" stroke-width="3.4"/>
       </svg>
-      <svg class="brand-fill" viewBox="-3 -3 966 363" aria-hidden="true">
+      <svg class="brand-fill" viewBox="-3 -3 966 388.08" aria-hidden="true">
         <use href="#redArtwork" fill="var(--brand)"/>
       </svg>
     </div>
