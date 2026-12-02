@@ -1,7 +1,8 @@
 """A pretend Uno + GRBL 1.1h, so the whole sharpening can be rehearsed without the machine.
 
-`python3 ui_server.py --simulate` hands this to the repo's ProbeController in place of the
-serial port. Everything above it is the real code: homing.gcode is sent, probe_blade() probes,
+Software testing only: never used to run the machine (see README.md for the real command).
+In test mode, ui_server.py hands this to the repo's ProbeController in place of the serial
+port. Everything above it is the real code: homing.gcode is sent, probe_blade() probes,
 the spline is fitted, the pass files are generated and streamed. Only the metal is imaginary.
 
 It speaks the part of the GRBL protocol the repo uses: `$I`, `$$`, `$n=v`, `$HX`/`$HZ`,

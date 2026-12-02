@@ -2,10 +2,15 @@
 """Touchscreen bridge for the skate sharpener. Put this file, ui_machine.py, ui_sim_grbl.py
 and the skate-sharpener HTML page in the repo root, next to main_vFinal.py.
 
-    python3 ui_server.py                 the real machine (--serial COM5 to name the port)
-    python3 ui_server.py --simulate      the same code against a pretend GRBL controller
+To run the sharpener, with the Arduino (GRBL) plugged in by USB:
 
-then open http://localhost:8000 in the Pi's browser. Standard library only; the machine code
+    python3 ui_server.py --serial /dev/ttyACM0     Raspberry Pi (a clone Uno may be /dev/ttyUSB0)
+    python ui_server.py --serial COM5              Windows (the Arduino's COM port in Device Manager)
+
+then open http://localhost:8000 in the Pi's browser. The first line printed should end with
+"(GRBL on <port>)". Never add --simulate to run the machine: it replaces the Arduino with a
+pretend controller and never opens the serial port; it exists only to test this software
+with nothing plugged in. Standard library only; the machine code
 it calls needs what main_vFinal.py already needs (numpy, scipy, pyserial, matplotlib).
 
 The page never talks to GRBL. It sends five commands and reads one status:
@@ -368,7 +373,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Touchscreen bridge for the skate sharpener.')
-    parser.add_argument('--simulate', action='store_true', help='use a pretend GRBL controller; nothing moves')
+    parser.add_argument('--simulate', action='store_true', help='SOFTWARE TESTING ONLY: use a pretend controller instead of the Arduino; nothing moves. '
+                             'Leave this off to run the machine.')
     parser.add_argument('--sim-speed', type=float, default=5.0, help='how much faster than life the pretend machine moves')
     parser.add_argument('--sim-blade-mm', type=float, help='pretend blade length (default: EXPECTED_SCAN_MM)')
     parser.add_argument('--serial', help=f'GRBL serial port (default: {ui_machine.SERIAL_PORT}, set in ui_machine.py)')
