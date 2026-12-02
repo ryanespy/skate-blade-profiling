@@ -45,17 +45,20 @@ button.muted { --ink:#454b41; border-color:#a9aea4; background:transparent; }
 button.stop { --ink:var(--action-ink); display:flex; align-items:center; justify-content:center; gap:14px; background:var(--brand); border-color:var(--brand); }
 button.stop::before { content:""; width:14px; height:14px; background:currentColor; }
 button.stop svg { width:96px; height:32px; }
-#navigation { position:absolute; left:140px; top:16px; display:flex; gap:10px; }
+#navigation { position:absolute; left:72px; top:16px; z-index:20; display:flex; gap:8px; }
 /* The red STOP. Its own layer, outside #screen: the screen goes inert while a command is
    answered, and a modal can cover it, but neither may ever block STOP. */
 #estopLayer { position:absolute; top:50%; left:50%; z-index:50; width:1024px; height:600px; transform:translate(-50%,-50%) scale(var(--scale,1)); pointer-events:none; }
-#estop { --ink:#fff; position:absolute; left:16px; top:16px; width:112px; height:48px; min-height:48px; padding:0 16px; pointer-events:auto; color:#fff; background:var(--brand); border:2px solid var(--brand); border-radius:12px; box-shadow:0 2px 8px #e9161e40; }
-#estop svg { height:24px; }
+#estop { --ink:#fff; position:absolute; left:16px; top:16px; width:48px; height:48px; min-height:48px; padding:9px; pointer-events:auto; color:#fff; background:var(--brand); border:0; border-radius:50%; }
+#estop svg { width:30px; height:30px; }
 #estop:hover:not(:disabled) { background:#d0121a; border-color:#d0121a; }
 #estop:active:not(:disabled) { background:#b30f16; border-color:#b30f16; }
 #estop:focus-visible { outline:3px solid var(--pale); outline-offset:3px; }
-#navigation button { --control-height:48px; width:48px; min-height:48px; padding:8px; border-color:transparent; --ink:var(--muted); }
-#navigation button svg { width:27px; height:27px; }
+#navigation button { --control-height:48px; width:48px; height:48px; min-height:48px; padding:10px; border:0; border-radius:50%; --ink:var(--muted); }
+#navigation button svg { width:28px; height:28px; }
+#settings { --ink:#fff !important; background:#aab0a5; }
+#settings:hover:not(:disabled) { background:#969e90; }
+#settings[aria-expanded="true"] { background:#858e7e; }
 /* Shown only when the screen is not driving the real machine. */
 #modeTag { position:absolute; right:48px; top:38px; margin:0; color:var(--muted); font-size:14px; font-weight:600; letter-spacing:.14em; line-height:20px; pointer-events:none; }
 #screen.is-home #modeTag { display:none; }
@@ -90,12 +93,20 @@ button.stop svg { width:96px; height:32px; }
 .prepare-item button.is-confirmed::before { content:""; width:16px; height:9px; flex:none; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-3px) rotate(-45deg); }
 .prepare-item button.is-confirmed svg { width:224px; flex:0 1 224px; }
 #wheelPicker { position:absolute; inset:0; pointer-events:none; }
-#wheelPicker label { position:absolute; left:72px; top:374px; width:400px; font-size:20px; font-weight:500; line-height:24px; text-align:center; }
-#wheelPicker .picker-controls { position:absolute; left:146px; top:408px; width:252px; height:88px; pointer-events:auto; }
+#wheelPicker label { position:absolute; left:312px; top:374px; width:400px; font-size:20px; font-weight:500; line-height:24px; text-align:center; }
+#wheelPicker .picker-controls { position:absolute; left:386px; top:408px; width:252px; height:88px; pointer-events:auto; }
 #hollowValue { display:block; width:252px; height:88px; padding:0; background:transparent; }
 #hollowValue svg { display:block; width:100%; height:100%; pointer-events:none; }
-/* Grinding settings, beside the wheel on CHECK THE WHEEL. */
-#cutSettings { position:absolute; left:528px; top:150px; width:448px; }
+/* The same grinding settings are available through the global gear button. */
+#settingsModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#20231f20; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.settings-dialog { width:640px; padding:28px; border:1.5px solid #fff; border-radius:var(--corner-panel); background:#f7f8f5; box-shadow:0 18px 55px #20231f18; animation:modal-in .18s ease-out; }
+.settings-dialog-top { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; margin-bottom:16px; }
+#settingsDialogTitle { margin:0; max-width:calc(100% - 112px); height:40px; line-height:40px; text-align:center; }
+#settingsDialogTitle svg { display:block; width:auto; max-width:100%; height:36px; margin-inline:auto; }
+#settingsDialogTitle.original-type { font-family:"MD Thermochrome",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; }
+#closeSettings { position:absolute; right:0; top:0; width:48px; height:48px; min-height:48px; padding:0; border:1px solid #d5dacd; border-radius:50%; background:#fff; color:var(--muted); font-size:28px; font-weight:300; }
+#settingsHint { margin:0 0 12px; color:var(--muted); font-size:16px; line-height:24px; text-align:center; }
+#cutSettings { width:100%; }
 .cut-row { display:grid; grid-template-columns:64px 1fr 64px; grid-template-rows:30px 72px; column-gap:16px; align-items:center; height:112px; }
 .cut-row + .cut-row { border-top:1px solid #e6e8e3; padding-top:4px; }
 .cut-label { grid-column:1 / -1; color:var(--muted); font-size:17px; font-weight:600; letter-spacing:.12em; line-height:30px; text-align:center; }
@@ -122,6 +133,7 @@ button.stop svg { width:96px; height:32px; }
 #hollowDialogTitle svg { display:block; width:auto; max-width:550px; height:36px; }
 #hollowDialogTitle.original-type { font-family:"MD Thermochrome",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; white-space:nowrap; }
 .hollow-dialog p { font-size:18px; color:var(--muted); margin:0; }
+#closeSettings svg,#closeHollow svg { width:24px; height:24px; }
 #closeHollow { width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff70; border-radius:50%; background:#ffffff45; font-size:28px; font-weight:300; }
 #hollowChoices { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
 #hollowChoices button { --control-height:88px; min-height:88px; padding:0 6px; background:#ffffff18; border:1.5px solid #aeb7a86b; }
@@ -130,44 +142,44 @@ button.stop svg { width:96px; height:32px; }
 #hollowChoices button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:var(--action-ink); }
 #screen.is-celebrating #title:not([hidden]) { animation:completion-title .35s ease-out both; }
 @keyframes completion-title { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-@supports (corner-shape:superellipse(1.5)) { #screen,#homeTap,.hollow-dialog,.prepare-item,#passSettings,button:not(#closeHollow):not(.cycle-step) { corner-shape:superellipse(1.5); } }
+@supports (corner-shape:superellipse(1.5)) { #screen,#homeTap,.hollow-dialog,.settings-dialog,.prepare-item,#passSettings,button:not(#closeHollow):not(#closeSettings):not(.cycle-step):not(.nav-icon) { corner-shape:superellipse(1.5); } }
 .rotary { cursor: grab; }
 .dragging .rotary { cursor: grabbing; }
-.probe-insert-piece { transform: translateY(30px); animation: probe-insert 2.8s cubic-bezier(.4,0,.2,1) infinite; }
-.probe-mount-halo { opacity: .12; animation: probe-mount-halo 2.8s ease-in-out infinite; }
-@keyframes probe-insert {
-  0%,12% { transform: translateY(0); opacity: 1; }
-  22% { transform: translateY(-4px); opacity: 1; }
-  58%,76% { transform: translateY(30px); opacity: 1; }
-  86% { transform: translateY(30px); opacity: 0; }
-  87% { transform: translateY(0); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
+.probe-swing { transform-box:view-box; transform-origin:0px 0px; }
+.probe-engage { transform:rotate(0deg); animation:probe-engage-motion 2.8s cubic-bezier(.4,0,.2,1) infinite; }
+.probe-disengage { transform:rotate(-90deg); animation:probe-disengage-motion 2.8s cubic-bezier(.4,0,.2,1) infinite; }
+.probe-mount-halo { opacity:.10; animation:probe-engage-halo 2.8s ease-in-out infinite; }
+.probe-removal .probe-mount-halo { animation-name:probe-disengage-halo; }
+@keyframes probe-engage-motion {
+  0%,12% { transform:rotate(-90deg); opacity:1; }
+  58%,78% { transform:rotate(0deg); opacity:1; }
+  86% { transform:rotate(0deg); opacity:0; }
+  87% { transform:rotate(-90deg); opacity:0; }
+  100% { transform:rotate(-90deg); opacity:1; }
 }
-@keyframes probe-mount-halo { 0%,25%,100% { opacity: .035; } 58%,76% { opacity: .14; } }
-.probe-remove-piece { transform: translateY(0); opacity: 1; animation: probe-remove 2.8s cubic-bezier(.4,0,.2,1) infinite; }
-.probe-removal .probe-mount-halo { animation-name: probe-remove-halo; }
-@keyframes probe-remove {
-  0%,14% { transform: translateY(30px); opacity: 1; }
-  58%,76% { transform: translateY(0); opacity: 1; }
-  86% { transform: translateY(0); opacity: 0; }
-  87% { transform: translateY(30px); opacity: 0; }
-  100% { transform: translateY(30px); opacity: 1; }
+@keyframes probe-disengage-motion {
+  0%,12% { transform:rotate(0deg); opacity:1; }
+  58%,78% { transform:rotate(-90deg); opacity:1; }
+  86% { transform:rotate(-90deg); opacity:0; }
+  87% { transform:rotate(0deg); opacity:0; }
+  100% { transform:rotate(0deg); opacity:1; }
 }
-@keyframes probe-remove-halo { 0%,14%,100% { opacity: .14; } 58%,86% { opacity: .035; } }
+@keyframes probe-engage-halo { 0%,25%,100% { opacity:.035; } 58%,78% { opacity:.12; } }
+@keyframes probe-disengage-halo { 0%,12%,100% { opacity:.12; } 58%,86% { opacity:.035; } }
 .housing-guide { animation: housing-reveal .22s ease-out both; }
-.housing-lid { transform-origin: 690px 586px; transform: rotate(0deg); }
+.housing-lid { transform-box:view-box; transform-origin:0px 0px; transform:rotate(0deg); }
 .housing-guide:not(.is-closed) .housing-lid { animation: housing-close 2.8s ease-in-out infinite; }
 @keyframes housing-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes housing-close {
-  0%,18% { transform: rotate(-24deg); opacity: 1; }
+  0%,18% { transform: rotate(40deg); opacity: 1; }
   58%,78% { transform: rotate(0deg); opacity: 1; }
   86% { transform: rotate(0deg); opacity: 0; }
-  87% { transform: rotate(-24deg); opacity: 0; }
-  100% { transform: rotate(-24deg); opacity: 1; }
+  87% { transform: rotate(40deg); opacity: 0; }
+  100% { transform: rotate(40deg); opacity: 1; }
 }
-.probe-removal.is-removed .probe-remove-piece { animation:none; transform:translateY(0); opacity:.5; }
+.probe-removal.is-removed .probe-swing { animation:none; transform:rotate(-90deg); opacity:1; }
 .probe-removal.is-removed .probe-mount-halo { animation:none; opacity:.035; }
-.housing-guide.is-pending .housing-lid { animation:none; transform:rotate(-24deg); }
+.housing-guide.is-pending .housing-lid { animation:none; transform:rotate(40deg); }
 
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
@@ -199,6 +211,8 @@ button.stop svg { width:96px; height:32px; }
 <symbol id="i-swap" viewBox="0 0 32 32"><path d="M7 18v9h17m-9-9L26 7m-8 0h8v8"/></symbol>
 
 <symbol id="i-home" viewBox="0 0 32 32"><path d="m4 15 12-10 12 10m-20-3v15h16V12m-12 15v-9h8v9"/></symbol>
+<symbol id="i-settings" viewBox="0 0 32 32"><g fill="currentColor"><rect x="13" y="2" width="6" height="8" rx="1"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(45 16 16)"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(90 16 16)"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(135 16 16)"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(180 16 16)"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(225 16 16)"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(270 16 16)"/><rect x="13" y="2" width="6" height="8" rx="1" transform="rotate(315 16 16)"/><path fill-rule="evenodd" d="M26 16a10 10 0 1 1-20 0a10 10 0 1 1 20 0Zm-6 0a4 4 0 1 0-8 0a4 4 0 1 0 8 0Z"/></g></symbol>
+<symbol id="i-power" viewBox="0 0 32 32"><path d="M16 4v12M9.2 7.7a10.8 10.8 0 1 0 13.6 0"/></symbol>
 <symbol id="i-hone" viewBox="0 0 32 32"><path d="M4 23h24M4 27h24M9 20 22 6l5 5-12 13M24 4l2-2m4 8 2-2"/></symbol>
 <symbol id="i-lid" viewBox="0 0 32 32"><path d="M3 21h26v6H3zm0-4V6l22 9m-11-8 5 6m-5 0h5V8"/></symbol>
 </defs></svg>
@@ -218,7 +232,10 @@ button.stop svg { width:96px; height:32px; }
     </div>
   </div>
   <nav id="navigation" aria-label="Procedure navigation">
-    <button id="home" aria-label="Return home or leave sharpening">
+    <button id="settings" class="nav-icon" type="button" aria-label="Open grinding settings" aria-haspopup="dialog" aria-controls="settingsModal" aria-expanded="false">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-settings"/></svg>
+    </button>
+    <button id="home" class="nav-icon" type="button" aria-label="Return home or leave sharpening">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg>
     </button>
   </nav>
@@ -241,10 +258,9 @@ button.stop svg { width:96px; height:32px; }
       <output id="hollowValue" aria-live="polite"></output>
     </div>
   </section>
-  <section id="cutSettings" aria-label="Grinding settings" hidden></section>
   <div id="wheelStatus" role="status" hidden><span class="wheel-status-dot" aria-hidden="true"></span><span id="wheelStatusLabel">WAITING FOR WHEEL CHANGE</span></div>
   <section id="prepareControls" aria-label="Prepare for grinding" hidden>
-    <div id="prepareProbeStep" class="prepare-item" role="group" aria-label="Remove probe"><svg id="prepareProbeVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmProbeRemoval" type="button" hidden></button></div>
+    <div id="prepareProbeStep" class="prepare-item" role="group" aria-label="Disengage probe"><svg id="prepareProbeVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmProbeRemoval" type="button" hidden></button></div>
     <div id="prepareHousingStep" class="prepare-item" role="group" aria-label="Close housing"><svg id="prepareHousingVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmHousing" type="button" hidden></button></div>
   </section>
   <div id="actions"><button id="back" hidden></button><button id="secondary" hidden></button><button id="primary"></button></div>
@@ -254,14 +270,24 @@ button.stop svg { width:96px; height:32px; }
     <section class="hollow-dialog" role="dialog" aria-modal="true" aria-labelledby="hollowDialogTitle">
       <div class="hollow-dialog-top">
         <h2 id="hollowDialogTitle">Select wheel size</h2>
-        <button id="closeHollow" type="button" aria-label="Close wheel size choices">×</button>
+        <button id="closeHollow" type="button" aria-label="Close wheel size choices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
       <div id="hollowChoices"></div>
     </section>
   </div>
+  <div id="settingsModal" hidden>
+    <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsDialogTitle">
+      <div class="settings-dialog-top">
+        <h2 id="settingsDialogTitle">SETTINGS</h2>
+        <button id="closeSettings" type="button" aria-label="Close grinding settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+      </div>
+      <p id="settingsHint" role="status" hidden>Settings are locked while the machine is running or STOP is active.</p>
+      <section id="cutSettings" aria-label="Grinding settings"></section>
+    </section>
+  </div>
   <div id="live" class="sr" aria-live="polite"></div>
 </main>
-<div id="estopLayer"><button id="estop" type="button" aria-label="Emergency stop: halt the machine and cut motor power">STOP</button></div>
+<div id="estopLayer"><button id="estop" class="nav-icon" type="button" title="STOP" aria-label="Emergency stop: halt the machine and cut motor power">STOP</button></div>
 <script>
 'use strict';
 
@@ -749,6 +775,7 @@ let pendingHollow = installedHollow;
 let wheelInstallConfirmed = false;
 let passes = demoPassLimits.default;
 let cutSettings = null;   // { rpm, feed, depth }; read once the machine's limits are known
+let settingsModalOpen = false;
 let celebrationElapsed = 0;
 function readNextCelebrationSkater() {
   try {
@@ -922,10 +949,10 @@ const titles = {
   hollow: ['CHECK THE WHEEL', 'Match the wheel to the skater’s requested hollow.'],
   wheelChange: ['CHANGE THE WHEEL', 'Replace the wheel, then confirm it is installed.'],
   clamp: ['CLAMP THE SKATE', 'Hold the blade against the back wall, then turn the dial.'],
-  attachProbe: ['ATTACH THE PROBE', 'Fit the probe into its mount.'],
+  attachProbe: ['ENGAGE THE PROBE', 'Lift the probe arm into the raised position.'],
   scanning: ['PROBING IN PROGRESS', 'Measuring the existing blade profile.'],
   review: ['REVIEW THE PROFILE', 'Review the blade profile before continuing.'],
-  prepareGrinding: ['REMOVE PROBE / CLOSE HOUSING', 'Remove the probe, then close the housing.'],
+  prepareGrinding: ['DISENGAGE PROBE / CLOSE HOUSING', 'Lower the probe arm, then close the housing.'],
   selectCycles: ['SELECT CYCLES', 'Choose the number of cycles before grinding.'],
   grinding: ['GRINDING IN PROGRESS', 'Use the physical emergency stop to cut power.'],
   celebration: ['ALL DONE', ''],
@@ -986,6 +1013,7 @@ async function command(send, done, inMotion = false) {
 }
 function pressEstop(event) {
   event?.preventDefault?.();
+  closeSettings(false);
   if (!estopLatched || estopConfirmed === false) {
     estopLatched = true;
     estopConfirmed = null;
@@ -1032,6 +1060,7 @@ function go(next) {
   const previous = state;
   drag = null;
   stageSvg.classList.remove('dragging');
+  closeSettings(false);
   closeHollowPicker(false);
   state = next;
   lastFrame = null;
@@ -1101,6 +1130,7 @@ function confirmClamp() {
   primary.disabled = true;
   $('back').disabled = true;
   $('home').disabled = true;
+  $('settings').disabled = true;
   announce('Clamping confirmed by the operator.');
   draw(performance.now());
 }
@@ -1218,15 +1248,23 @@ function currentCutSettings() {
   cutSettings ??= readCutSettings();
   return cutSettings;
 }
+function canEditCutSettings() {
+  return !commandPending && clampConfirmedAt === null && !estopLatched &&
+    !['scanning', 'grinding', 'estop'].includes(state) &&
+    !['probing', 'grinding'].includes(machine.status.phase) && !(state === 'fault' && faultInMotion);
+}
 function updateCut(key, direction) {
-  if (!['hollow', 'wheelChange'].includes(state)) return;
+  if (!settingsModalOpen || !canEditCutSettings()) return;
   const settings = currentCutSettings();
   settings[key] = snapCut(key, settings[key] + direction * machine.status.cut[key].step);
   try { localStorage.setItem('figure-skate-cut-settings', JSON.stringify(settings)); } catch {}
   updateCutControls();
+  if (state === 'selectCycles') updatePassControls();
 }
 function updateCutControls() {
   const settings = currentCutSettings();
+  const editable = canEditCutSettings();
+  $('settingsHint').hidden = editable;
   for (const { key, unit, name } of cutFields) {
     const text = formatCut(key, settings[key]);
     const width = Math.ceil(digitWidth(text, 40)) + 2;
@@ -1234,8 +1272,8 @@ function updateCutControls() {
       digitRun(text, 0, 40, 40, C.pale, 'start') + '</svg><span class="cut-unit" aria-hidden="true">' + unit + '</span>';
     $(key + 'Value').setAttribute('aria-label', name + ' ' + text + ' ' + unit.toLowerCase());
     const { min, max } = machine.status.cut[key];
-    $(key + 'Down').disabled = settings[key] <= min;
-    $(key + 'Up').disabled = settings[key] >= max;
+    $(key + 'Down').disabled = !editable || settings[key] <= min;
+    $(key + 'Up').disabled = !editable || settings[key] >= max;
   }
 }
 function buildCutSettings() {
@@ -1285,7 +1323,7 @@ function navigateBack() {
 function renderState() {
   const [title, defaultInstruction] = titles[state];
   const instruction = state === 'fault' ? faultMessage : state === 'prepareGrinding' && !probeAttached ?
-    (housingClosed ? 'Probe removed. Housing closed. Continue to cycle selection.' :
+    (housingClosed ? 'Probe disengaged. Housing closed. Continue to cycle selection.' :
       'Close the housing before continuing.') : defaultInstruction;
   const wheelSetup = ['hollow', 'wheelChange'].includes(state);
   screen.dataset.state = state;
@@ -1304,12 +1342,13 @@ function renderState() {
   $('instruction').textContent = instruction;
   $('title').className = (originalDisplayFont ? 'original-type ' : '') +
     (state === 'stopped' || state === 'fault' || state === 'estop' ? 'red' : state === 'complete' ? 'mint' : '');
-  $('home').hidden = state === 'home' || state === 'estop';
-  $('home').disabled = false;
+  $('home').hidden = false;
+  $('home').disabled = state === 'home' || state === 'estop';
+  $('settings').hidden = false;
+  $('settings').disabled = clampConfirmedAt !== null;
   $('passSettings').hidden = state !== 'selectCycles';
   $('wheelPicker').hidden = !wheelSetup;
-  $('cutSettings').hidden = !wheelSetup;
-  if (wheelSetup) updateCutControls();
+  if (settingsModalOpen) updateCutControls();
   $('wheelStatus').hidden = !wheelSetup || (state === 'hollow' && !wheelInstallConfirmed);
   $('wheelStatus').className = state === 'wheelChange' ? 'waiting' : 'confirmed';
   $('wheelStatusLabel').textContent = state === 'wheelChange' ? 'WAITING FOR WHEEL CHANGE' : 'WHEEL INSTALLED';
@@ -1361,8 +1400,8 @@ function renderState() {
       break;
     case 'prepareGrinding':
       setButton($('back'), 'BACK', navigateBack, 'muted');
-      setButton($('confirmProbeRemoval'), 'PROBE REMOVED', confirmProbeRemoved,
-        'muted' + (!probeAttached ? ' is-confirmed' : ''), 'REMOVED');
+      setButton($('confirmProbeRemoval'), 'PROBE DISENGAGED', confirmProbeRemoved,
+        'muted' + (!probeAttached ? ' is-confirmed' : ''), 'DISENGAGED');
       $('confirmProbeRemoval').disabled = !probeAttached;
       setButton($('confirmHousing'), 'HOUSING CLOSED', confirmHousingClosed,
         'muted' + (housingClosed ? ' is-confirmed' : ''), 'CLOSED');
@@ -1404,6 +1443,52 @@ function renderState() {
   draw(performance.now());
 }
 let hollowModalOpen = false;
+
+const settingsBackground = ['navigation', 'wheelPicker', 'actions', 'stageSvg', 'brandHome', 'homeTap', 'prepareControls', 'passSettings'];
+function openSettings() {
+  if (settingsModalOpen || hollowModalOpen || commandPending || clampConfirmedAt !== null) return;
+  $('settingsDialogTitle').innerHTML = originalDisplayFont ? 'SETTINGS' : wordSvg('SETTINGS', 'black', 'start');
+  $('settingsDialogTitle').className = originalDisplayFont ? 'original-type' : '';
+  $('settingsDialogTitle').setAttribute('aria-label', 'Settings');
+  settingsModalOpen = true;
+  $('settingsModal').hidden = false;
+  $('settings').setAttribute('aria-expanded', 'true');
+  updateCutControls();
+  for (const id of settingsBackground) $(id).inert = true;
+  $('closeSettings').focus();
+}
+function closeSettings(restoreFocus = true) {
+  const wasOpen = settingsModalOpen;
+  settingsModalOpen = false;
+  $('settingsModal').hidden = true;
+  $('settings').setAttribute('aria-expanded', 'false');
+  if (!wasOpen) return;
+  for (const id of settingsBackground) $(id).inert = false;
+  if (restoreFocus) {
+    $('settings').focus();
+    wakeGuardUntil = performance.now() + 250;
+  }
+}
+$('settings').onclick = openSettings;
+$('closeSettings').onclick = () => closeSettings();
+$('settingsModal').addEventListener('click', event => {
+  if (event.target === $('settingsModal')) closeSettings();
+});
+$('settingsModal').addEventListener('keydown', event => {
+  if (!settingsModalOpen) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeSettings();
+  } else if (event.key === 'Tab') {
+    event.preventDefault();
+    const controls = [$('closeSettings'), ...cutFields.flatMap(({ key }) => [$(key + 'Down'), $(key + 'Up')])]
+      .filter(control => !control.disabled);
+    const current = controls.indexOf(document.activeElement);
+    const next = current < 0 ? (event.shiftKey ? controls.length - 1 : 0) :
+      (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+    controls[next].focus();
+  }
+});
 
 function setPendingHollow(index) {
   const nextIndex = clamp(index, 0, hollowOptions.length - 1);
@@ -1565,24 +1650,28 @@ function drawClamp(now) {
     '<circle cx="' + DIAL_X + '" cy="' + DIAL_Y + '" r="' + DIAL_HIT_RADIUS + '" fill="none" pointer-events="all"/>' +
     path(ring, 'none', 0, ringColor, 'fill-rule="evenodd" opacity=".45"') + sector + '</g></g>');
 }
-function drawProbeMount(removing, x = 512, y = 336, scale = 2, removed = false) {
-    return '<g class="probe-attachment' + (removing ? ' probe-removal' : '') + (removed ? ' is-removed' : '') +
-      '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-1047 -551)">' +
-      '<rect class="probe-mount-halo" x="982" y="574" width="130" height="46" rx="18" fill="' + C.red + '"/>' +
-      '<rect x="995" y="595" width="104" height="18" rx="6" fill="' + C.blade + '"/>' +
-      '<rect x="1031" y="581" width="32" height="14" rx="2" fill="' + C.low + '"/>' +
-      '<g class="' + (removing ? 'probe-remove-piece' : 'probe-insert-piece') + '">' +
-      '<path class="probe-tool-body" d="M1041 563v-90a6 6 0 0 1 12 0v90Z" fill="' + C.softRed + '"/>' +
-      '</g>' + (removed ? '<g class="confirmation-check">' + glyph('check', 1120, 586, 24, C.violet) + '</g>' : '') + '</g>';
+function drawProbeMount(removing, x = 512, y = 320, scale = 1.35, removed = false) {
+  // The probe and its arm rotate together around the fixed mount's hinge.
+  // Horizontal is engaged; rotating -90 degrees parks the arm below the hinge.
+  return '<g class="probe-attachment probe-mechanism' + (removing ? ' probe-removal' : '') +
+    (removed ? ' is-removed' : '') + '" data-probe-motion="' + (removing ? 'disengage' : 'engage') +
+    '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(17 -24)">' +
+    '<circle class="probe-mount-halo" cx="0" cy="0" r="23" fill="' + C.red + '"/>' +
+    '<path class="probe-fixed-mount" d="M14 -50 104 -76V20H14Z" fill="' + C.blade + '"/>' +
+    '<g class="probe-swing ' + (removing ? 'probe-disengage' : 'probe-engage') + '">' +
+    '<rect class="probe-arm" x="-138" y="-14" width="150" height="28" rx="8" fill="' + C.softRed + '"/>' +
+    '<rect class="probe-tip" x="-114" y="-90" width="4" height="74" rx="2" fill="' + C.violet + '"/>' +
+    '</g><circle class="probe-hinge" cx="0" cy="0" r="6.5" fill="' + C.violet + '"/></g>';
 }
-function drawHousing(closed = false, x = 512, y = closed ? 270 : 320, scale = 2.6, pending = false) {
-  return '<g opacity="' + (pending ? .28 : 1) + '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-750 -575)">' +
+function drawHousing(closed = false, x = 512, y = 320, scale = 1.35, pending = false) {
+  return '<g opacity="' + (pending ? .28 : 1) + '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-2 96)">' +
     '<g class="housing-guide' + (closed ? ' is-closed' : '') + (pending ? ' is-pending' : '') + '">' +
-    '<rect x="690" y="592" width="120" height="20" rx="5" fill="' + C.blade + '"/>' +
+    '<rect class="housing-body" x="-120" y="-192" width="120" height="192" rx="4" fill="' + C.blade + '"/>' +
     '<g class="housing-lid">' +
-    '<path d="M690 580h120v12H690Z" fill="' + C.softRed + '"/>' +
-    '</g>' + point(690, 586, 3.5, C.violet) +
-    (closed ? '<g class="confirmation-check">' + glyph('check', 835, 588, 30, C.violet) + '</g>' : '') + '</g></g>';
+    '<path class="housing-flap" d="M0 0V-192L50 -116Z" fill="' + C.softRed + '"/>' +
+    '<path d="M0 0V-116H50Z" fill="' + C.red + '" opacity=".10"/>' +
+    '</g><circle class="housing-hinge" cx="0" cy="0" r="3.5" fill="' + C.violet + '"/>' +
+    '</g></g>';
 }
 function wheelAnnulus(x, y, outer, inner) {
   return 'M' + (x - outer) + ' ' + y +
@@ -1602,7 +1691,7 @@ function drawWheelIcon(x, y, radius) {
 }
 function drawWheelSetup() {
   return '<g class="wheel-visual' + (wheelInstallConfirmed ? ' is-installed' : '') + '"><g class="wheel-disk">' +
-    drawWheelIcon(272, 266, 92) + '</g></g>';
+    drawWheelIcon(512, 266, 92) + '</g></g>';
 }
 const scanSamples = 19;
 function clock(seconds) {
@@ -1749,8 +1838,8 @@ function draw(now) {
       overlay = drawProfileReview();
       break;
     case 'prepareGrinding':
-      $('prepareProbeVisual').innerHTML = drawProbeMount(true, 180, 92.4, .95, !probeAttached);
-      $('prepareHousingVisual').innerHTML = drawHousing(housingClosed, 180, 90.2, 1.65, probeAttached);
+      $('prepareProbeVisual').innerHTML = drawProbeMount(true, 180, 83, .68, !probeAttached);
+      $('prepareHousingVisual').innerHTML = drawHousing(housingClosed, 180, 83, .70, probeAttached);
       break;
     case 'grinding':
     case 'stopped':
@@ -1847,7 +1936,7 @@ stageSvg.addEventListener('pointercancel', endDrag);
 $('bladeGraphic').setAttribute('transform', bladeTransform);
 $('bladeGraphic').innerHTML = blade();
 buildCutSettings();
-$('estop').innerHTML = wordSvg('STOP', 'black');
+$('estop').innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><use href="#i-power"/></svg>';
 $('estop').addEventListener('pointerdown', pressEstop);
 $('estop').addEventListener('click', event => { if (event.detail === 0) pressEstop(event); });
 renderState();
