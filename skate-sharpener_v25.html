@@ -3,15 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1e1e1e">
 <title>RED · Skate Sharpener · v25 · Pi</title>
-<style>
+<style>@font-face { font-family:"Avenir UI"; src:local("Avenir-Medium"),local("Avenir Medium"); font-style:normal; font-weight:500; font-display:swap; }
+
+@font-face { font-family:"Avenir UI"; src:local("Avenir-Light"),local("Avenir Light"); font-style:normal; font-weight:300; font-display:swap; }
+@font-face { font-family:"Avenir UI"; src:local("Avenir-Heavy"),local("Avenir Heavy"); font-style:normal; font-weight:900; font-display:swap; }
 
 
-:root { color-scheme: light; --screen:#fff; --pale:#20231f; --muted:#656b62; --violet:#858b81; --blue:#20231f; --brand:#e9161e; --action-ink:#fff; --corner-ratio:.28; --corner-panel:32px; --corner-screen:0px; --mint:var(--brand); --red:var(--brand); }
+
+:root { color-scheme:dark; --screen:#1e1e1e; --pale:#fff; --muted:#fff; --violet:#b8b8b8; --blue:#fff; --brand:#C00000; --action-ink:#fff; --corner-ratio:.28; --corner-panel:32px; --corner-screen:0px; --mint:var(--brand); --red:var(--brand); }
 * { box-sizing:border-box; }
 html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--screen); }
-body { font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+body { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-weight:500; font-synthesis:none; color:var(--pale); -webkit-font-smoothing:antialiased; }
 #screen { position:absolute; top:50%; left:50%; width:1024px; height:600px; transform:translate(-50%,-50%) scale(var(--scale,1)); overflow:hidden; border-radius:var(--corner-screen); background:var(--screen); border:0; box-shadow:none; color:var(--pale); user-select:none; }
 #stageSvg { display:block; width:100%; height:100%; touch-action:none; }
 #brandHome { position:absolute; left:50%; top:50%; width:560px; height:225px; transform:translate(-50%,-50%); pointer-events:none; }
@@ -25,14 +29,15 @@ body { font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smo
 @keyframes brand-trace { 0% { clip-path:inset(0 100% 0 0); opacity:0; } 12% { opacity:1; } 65% { clip-path:inset(0); opacity:1; } 100% { clip-path:inset(0); opacity:0; } }
 @keyframes brand-fill { 0%,34% { clip-path:inset(0 100% 0 0); opacity:0; } 50% { opacity:1; } 100% { clip-path:inset(0); opacity:1; } }
 header { position:absolute; top:66px; left:48px; width:928px; text-align:center; pointer-events:none; }
-h1 { margin:0; height:52px; color:var(--blue); font-weight:900; line-height:52px; }
+h1 { margin:0; height:60px; color:var(--blue); font-weight:900; line-height:60px; }
+h1.original-type,#settingsDialogTitle.original-type,#hollowDialogTitle.original-type { -webkit-text-stroke:.3px currentColor; paint-order:stroke fill; }
 h1 svg { display:inline-block; width:auto; max-width:880px; height:44px; vertical-align:top; }
-h1.original-type { font-family:"MD Thermochrome",sans-serif; font-size:50px; font-weight:900; font-synthesis:none; white-space:nowrap; }
+h1.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:46px; font-weight:900; font-synthesis:none; letter-spacing:.01em; white-space:nowrap; }
 h1.red { color:var(--red); } h1.mint { color:var(--mint); }
 #instruction { margin:0; }
-button { --ink:var(--blue); --control-height:64px; --control-radius:calc(var(--control-height)*var(--corner-ratio)); display:grid; place-items:center; min-height:64px; padding:0 16px; background:#f7f8f5; border:2px solid var(--ink); border-radius:var(--control-radius); color:var(--ink); font-family:inherit; font-size:24px; font-weight:600; line-height:1; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:background .16s,border-color .16s; }
+button { --ink:var(--blue); --control-height:64px; --control-radius:calc(var(--control-height)*var(--corner-ratio)); display:grid; place-items:center; min-height:64px; padding:0 16px; background:var(--screen); border:2px solid var(--ink); border-radius:var(--control-radius); color:var(--ink); font-family:inherit; font-size:24px; font-weight:500; line-height:1; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:background .16s,border-color .16s; }
 button svg { display:block; width:100%; height:34px; pointer-events:none; }
-.display-action { display:block; font-family:"MD Thermochrome",sans-serif; font-size:32px; line-height:1.1; font-weight:600; font-synthesis:none; white-space:nowrap; pointer-events:none; }
+.display-action { display:block; max-width:100%; font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:24px; line-height:1.1; font-weight:500; font-synthesis:none; white-space:nowrap; pointer-events:none; }
 button[hidden],[hidden] { display:none !important; }
 button:hover:not(:disabled) { background:color-mix(in srgb,var(--ink) 12%,transparent); }
 button:focus-visible { outline:3px solid var(--ink); outline-offset:5px; }
@@ -41,7 +46,7 @@ button:disabled { opacity:.3; cursor:default; }
 button.accept { --ink:var(--action-ink); background:var(--brand); border-color:var(--brand); }
 button.accept:hover:not(:disabled),button.stop:hover:not(:disabled) { background:var(--brand); border-color:var(--brand); filter:brightness(.95); }
 button.accept:active:not(:disabled) { background:var(--brand); filter:brightness(.9); }
-button.muted { --ink:#454b41; border-color:#a9aea4; background:transparent; }
+button.muted { --ink:var(--pale); border-color:#ffffff80; background:var(--screen); }
 button.stop { --ink:var(--action-ink); display:flex; align-items:center; justify-content:center; gap:14px; background:var(--brand); border-color:var(--brand); }
 button.stop::before { content:""; width:14px; height:14px; background:currentColor; }
 button.stop svg { width:96px; height:32px; }
@@ -51,44 +56,44 @@ button.stop svg { width:96px; height:32px; }
 #estopLayer { position:absolute; top:50%; left:50%; z-index:50; width:1024px; height:600px; transform:translate(-50%,-50%) scale(var(--scale,1)); pointer-events:none; }
 #estop { --ink:#fff; position:absolute; left:16px; top:16px; width:48px; height:48px; min-height:48px; padding:9px; pointer-events:auto; color:#fff; background:var(--brand); border:0; border-radius:50%; }
 #estop svg { width:30px; height:30px; }
-#estop:hover:not(:disabled) { background:#d0121a; border-color:#d0121a; }
-#estop:active:not(:disabled) { background:#b30f16; border-color:#b30f16; }
-#estop:focus-visible { outline:3px solid var(--pale); outline-offset:3px; }
-#navigation button { --control-height:48px; width:48px; height:48px; min-height:48px; padding:10px; border:0; border-radius:50%; --ink:var(--muted); }
+#estop:hover:not(:disabled) { background:#C00000; border-color:#C00000; }
+#estop:active:not(:disabled) { background:#C00000; border-color:#C00000; }
+#estop:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+#navigation button { --control-height:48px; width:48px; height:48px; min-height:48px; padding:9px; border:1px solid #ffffff66; border-radius:50%; --ink:var(--pale); }
 #navigation button svg { width:28px; height:28px; }
-#settings { --ink:#fff !important; background:#aab0a5; }
-#settings:hover:not(:disabled) { background:#969e90; }
-#settings[aria-expanded="true"] { background:#858e7e; }
+#settings { --ink:#fff !important; background:var(--screen); }
+#settings:hover:not(:disabled) { background:#333; }
+#settings[aria-expanded="true"] { background:#333; border-color:#fff; }
 /* Shown only when the screen is not driving the real machine. */
-#modeTag { position:absolute; right:48px; top:38px; margin:0; color:var(--muted); font-size:14px; font-weight:600; letter-spacing:.14em; line-height:20px; pointer-events:none; }
+#modeTag { position:absolute; right:48px; top:38px; margin:0; color:var(--muted); font-size:14px; font-weight:500; letter-spacing:.14em; line-height:20px; pointer-events:none; }
 #screen.is-home #modeTag { display:none; }
 /* A command is on its way to the machine; touches are ignored until it answers. */
 #screen.is-waiting button { opacity:.45; }
 /* Every forward action uses this same touch target in every step. */
 #actions { position:absolute; inset:0; pointer-events:none; }
-#actions button { position:absolute; top:512px; height:64px; pointer-events:auto; }
+#actions button { position:absolute; top:512px; height:64px; padding-inline:8px; pointer-events:auto; }
 #primary { left:752px; width:224px; }
 #secondary,#back { left:48px; width:224px; }
 .wheel-actions #secondary { width:248px; }
 #passSettings { position:absolute; left:48px; top:144px; width:928px; height:304px; }
 #passSettings label { margin:0; }
 .pass-controls { position:absolute; inset:0; display:grid; grid-template-columns:100px 140px 272px 140px 100px; align-items:center; justify-content:center; gap:32px; }
-.pass-controls button { --control-height:140px; width:140px; height:140px; min-height:140px; padding:0; border-radius:50%; corner-shape:round; --ink:var(--pale); border-color:#b9beb4; background:#f9faf780; font-weight:400; }
+.pass-controls button { --control-height:140px; width:140px; height:140px; min-height:140px; padding:0; border-radius:50%; corner-shape:round; --ink:var(--pale); border-color:#ffffff80; background:var(--screen); font-weight:500; }
 .pass-controls button.cycle-step-five { --control-height:100px; width:100px; height:100px; min-height:100px; }
 .pass-controls button svg { width:80px; height:48px; }
 .pass-controls button.cycle-step-five svg { width:72px; height:43px; }
 #passCount { display:block; width:272px; height:208px; }
 #passCount svg { width:100%; height:100%; }
 #prepareControls { position:absolute; inset:0; pointer-events:none; }
-.prepare-item { position:absolute; top:166px; width:448px; height:312px; text-align:left; background:#ffffff45; border:1px solid #ffffffc7; border-radius:var(--corner-panel); transition:background .2s,border-color .2s; }
+.prepare-item { position:absolute; top:166px; width:448px; height:312px; text-align:left; background:var(--screen); border:1px solid #ffffff40; border-radius:var(--corner-panel); transition:background .2s,border-color .2s; }
 #prepareProbeStep { left:48px; }
 #prepareHousingStep { left:528px; }
-.prepare-item.is-active { background:#ffffff80; border-color:#d4d9cf; }
-.prepare-item.is-confirmed { background:#e5e9e140; }
+.prepare-item.is-active { background:var(--screen); border-color:#ffffffb3; }
+.prepare-item.is-confirmed { background:var(--screen); border-color:#ffffff80; }
 .prepare-visual { position:absolute; left:calc(50% - 180px); top:56px; width:360px; height:166px; overflow:visible; }
 .prepare-visual .confirmation-check { display:none; }
 .prepare-item button { position:absolute; top:224px; left:24px; width:calc(100% - 48px); height:64px; pointer-events:auto; }
-.prepare-item button.is-confirmed:disabled { opacity:1; background:#e0e3dc; border-color:#c1c7bb; --ink:#454b41; }
+.prepare-item button.is-confirmed:disabled { opacity:1; background:var(--screen); border-color:#fff; --ink:#fff; }
 .prepare-item button.is-confirmed { display:flex; justify-content:center; align-items:center; gap:14px; }
 .prepare-item button.is-confirmed::before { content:""; width:16px; height:9px; flex:none; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-3px) rotate(-45deg); }
 .prepare-item button.is-confirmed svg { width:224px; flex:0 1 224px; }
@@ -98,57 +103,58 @@ button.stop svg { width:96px; height:32px; }
 #hollowValue { display:block; width:252px; height:88px; padding:0; background:transparent; }
 #hollowValue svg { display:block; width:100%; height:100%; pointer-events:none; }
 /* The same grinding settings are available through the global gear button. */
-#settingsModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#20231f20; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
-.settings-dialog { width:640px; padding:28px; border:1.5px solid #fff; border-radius:var(--corner-panel); background:#f7f8f5; box-shadow:0 18px 55px #20231f18; animation:modal-in .18s ease-out; }
+#settingsModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#0008; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.settings-dialog { width:640px; padding:28px; border:1.5px solid #ffffff80; border-radius:var(--corner-panel); background:var(--screen); box-shadow:0 18px 55px #0008; animation:modal-in .18s ease-out; }
 .settings-dialog-top { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; margin-bottom:16px; }
 #settingsDialogTitle { margin:0; max-width:calc(100% - 112px); height:40px; line-height:40px; text-align:center; }
 #settingsDialogTitle svg { display:block; width:auto; max-width:100%; height:36px; margin-inline:auto; }
-#settingsDialogTitle.original-type { font-family:"MD Thermochrome",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; }
-#closeSettings { position:absolute; right:0; top:0; width:48px; height:48px; min-height:48px; padding:0; border:1px solid #d5dacd; border-radius:50%; background:#fff; color:var(--muted); font-size:28px; font-weight:300; }
+#settingsDialogTitle.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; }
+#closeSettings { position:absolute; right:0; top:0; width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff80; border-radius:50%; background:var(--screen); color:var(--muted); font-size:28px; font-weight:500; }
 #settingsHint { margin:0 0 12px; color:var(--muted); font-size:16px; line-height:24px; text-align:center; }
 #cutSettings { width:100%; }
 .cut-row { display:grid; grid-template-columns:64px 1fr 64px; grid-template-rows:30px 72px; column-gap:16px; align-items:center; height:112px; }
-.cut-row + .cut-row { border-top:1px solid #e6e8e3; padding-top:4px; }
-.cut-label { grid-column:1 / -1; color:var(--muted); font-size:17px; font-weight:600; letter-spacing:.12em; line-height:30px; text-align:center; }
-.cut-row button { --control-height:64px; width:64px; height:64px; min-height:64px; padding:0; border-radius:50%; --ink:var(--pale); border-color:#b9beb4; background:#f9faf780; }
+.cut-row + .cut-row { border-top:1px solid #ffffff26; padding-top:4px; }
+.cut-label { grid-column:1 / -1; color:var(--muted); font-size:17px; font-weight:500; letter-spacing:.12em; line-height:30px; text-align:center; }
+.cut-row button { --control-height:64px; width:64px; height:64px; min-height:64px; padding:0; border-radius:50%; --ink:var(--pale); border-color:#ffffff80; background:var(--screen); }
 .cut-row button svg { width:48px; height:29px; }
 .cut-value { display:flex; align-items:flex-end; justify-content:center; gap:10px; }
 .cut-value svg { display:block; flex:none; }
-.cut-unit { color:var(--muted); font-size:18px; font-weight:600; letter-spacing:.06em; line-height:1; }
-#cutSummary { position:absolute; left:0; right:0; top:322px; margin:0; color:var(--muted); font-size:18px; font-weight:600; letter-spacing:.08em; text-align:center; }
+.cut-unit { color:var(--muted); font-size:18px; font-weight:500; letter-spacing:.06em; line-height:1; }
+#cutSummary { position:absolute; left:0; right:0; top:322px; margin:0; color:var(--muted); font-size:18px; font-weight:500; letter-spacing:.08em; text-align:center; }
 .picker-number { animation:size-in .13s ease-out; }
 @keyframes size-in { from { opacity:.55; } to { opacity:1; } }
 #wheelStatus { position:absolute; left:328px; top:532px; width:400px; display:flex; align-items:center; justify-content:center; gap:11px; color:var(--muted); font-size:18px; line-height:24px; font-weight:500; }
 .wheel-status-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
 #wheelStatus.waiting .wheel-status-dot { background:var(--brand); animation:wheel-wait 2.4s ease-in-out infinite; }
 @keyframes wheel-wait { 0%,100% { opacity:.45; } 50% { opacity:1; } }
-.wheel-visual.is-installed .wheel-disk { filter:drop-shadow(0 0 10px #e9161e33) drop-shadow(0 0 24px #e9161e22); animation:wheel-confirmed-glow .6s ease-out both; }
-@keyframes wheel-confirmed-glow { from { filter:drop-shadow(0 0 0 #e9161e00) drop-shadow(0 0 0 #e9161e00); } to { filter:drop-shadow(0 0 10px #e9161e33) drop-shadow(0 0 24px #e9161e22); } }
-#hollowModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#20231f12; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
-.hollow-dialog { width:700px; padding:24px; border:1.5px solid #ffffffc7; border-radius:var(--corner-panel); background:#f7f8f5ed; box-shadow:0 18px 55px #20231f18,inset 0 1px 0 #ffffffc7; animation:modal-in .18s ease-out; }
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .hollow-dialog { background:linear-gradient(135deg,#ffffffed,#f3f6efe6); -webkit-backdrop-filter:blur(22px) saturate(1.1); backdrop-filter:blur(22px) saturate(1.1); } }
+.wheel-visual.is-installed .wheel-disk { filter:drop-shadow(0 0 10px #C0000099) drop-shadow(0 0 28px #C0000066); animation:wheel-confirmed-glow .6s ease-out both; }
+@keyframes wheel-confirmed-glow { from { filter:drop-shadow(0 0 0 #C0000000) drop-shadow(0 0 0 #C0000000); } to { filter:drop-shadow(0 0 10px #C0000099) drop-shadow(0 0 28px #C0000066); } }
+#hollowModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#0008; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.hollow-dialog { width:700px; padding:24px; border:1.5px solid #ffffff80; border-radius:var(--corner-panel); background:var(--screen); box-shadow:0 18px 55px #0008; animation:modal-in .18s ease-out; }
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .hollow-dialog { background:var(--screen); -webkit-backdrop-filter:blur(22px) saturate(1.1); backdrop-filter:blur(22px) saturate(1.1); } }
 @keyframes modal-in { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
 .hollow-dialog-top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:24px; }
 #hollowDialogTitle { margin:0; height:40px; line-height:40px; }
 #hollowDialogTitle svg { display:block; width:auto; max-width:550px; height:36px; }
-#hollowDialogTitle.original-type { font-family:"MD Thermochrome",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; white-space:nowrap; }
+#hollowDialogTitle.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; white-space:nowrap; }
 .hollow-dialog p { font-size:18px; color:var(--muted); margin:0; }
 #closeSettings svg,#closeHollow svg { width:24px; height:24px; }
-#closeHollow { width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff70; border-radius:50%; background:#ffffff45; font-size:28px; font-weight:300; }
+#closeHollow { width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff80; border-radius:50%; background:var(--screen); font-size:28px; font-weight:500; }
 #hollowChoices { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
-#hollowChoices button { --control-height:88px; min-height:88px; padding:0 6px; background:#ffffff18; border:1.5px solid #aeb7a86b; }
+#hollowChoices button { --control-height:88px; min-height:88px; padding:0 6px; background:var(--screen); border:1.5px solid #ffffff80; }
 #hollowChoices button svg { width:100%; height:82px; }
-#hollowChoices button:hover { border-color:var(--pale); background:#ffffff70; }
+#hollowChoices button:hover { border-color:var(--pale); background:#333; }
 #hollowChoices button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:var(--action-ink); }
 #screen.is-celebrating #title:not([hidden]) { animation:completion-title .35s ease-out both; }
 @keyframes completion-title { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 @supports (corner-shape:superellipse(1.5)) { #screen,#homeTap,.hollow-dialog,.settings-dialog,.prepare-item,#passSettings,button:not(#closeHollow):not(#closeSettings):not(.cycle-step):not(.nav-icon) { corner-shape:superellipse(1.5); } }
 .rotary { cursor: grab; }
 .dragging .rotary { cursor: grabbing; }
+.probe-mount-halo,.housing-hinge-ring { filter:drop-shadow(0 0 3px #C0000099) drop-shadow(0 0 7px #C0000066); }
 .probe-swing { transform-box:view-box; transform-origin:0px 0px; }
 .probe-engage { transform:rotate(0deg); animation:probe-engage-motion 2.8s cubic-bezier(.4,0,.2,1) infinite; }
 .probe-disengage { transform:rotate(-90deg); animation:probe-disengage-motion 2.8s cubic-bezier(.4,0,.2,1) infinite; }
-.probe-mount-halo { opacity:.10; animation:probe-engage-halo 2.8s ease-in-out infinite; }
+.probe-mount-halo { opacity:.8; animation:probe-engage-halo 2.8s ease-in-out infinite; }
 .probe-removal .probe-mount-halo { animation-name:probe-disengage-halo; }
 @keyframes probe-engage-motion {
   0%,12% { transform:rotate(-90deg); opacity:1; }
@@ -164,8 +170,8 @@ button.stop svg { width:96px; height:32px; }
   87% { transform:rotate(0deg); opacity:0; }
   100% { transform:rotate(0deg); opacity:1; }
 }
-@keyframes probe-engage-halo { 0%,25%,100% { opacity:.035; } 58%,78% { opacity:.12; } }
-@keyframes probe-disengage-halo { 0%,12%,100% { opacity:.12; } 58%,86% { opacity:.035; } }
+@keyframes probe-engage-halo { 0%,25%,100% { opacity:.65; } 58%,78% { opacity:1; } }
+@keyframes probe-disengage-halo { 0%,12%,100% { opacity:1; } 58%,86% { opacity:.65; } }
 .housing-guide { animation: housing-reveal .22s ease-out both; }
 .housing-lid { transform-box:view-box; transform-origin:0px 0px; transform:rotate(0deg); }
 .housing-guide:not(.is-closed) .housing-lid { animation: housing-close 2.8s ease-in-out infinite; }
@@ -178,7 +184,7 @@ button.stop svg { width:96px; height:32px; }
   100% { transform: rotate(40deg); opacity: 1; }
 }
 .probe-removal.is-removed .probe-swing { animation:none; transform:rotate(-90deg); opacity:1; }
-.probe-removal.is-removed .probe-mount-halo { animation:none; opacity:.035; }
+.probe-removal.is-removed .probe-mount-halo { animation:none; opacity:.65; }
 .housing-guide.is-pending .housing-lid { animation:none; transform:rotate(40deg); }
 
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -298,13 +304,13 @@ const stageOverlay = $('stageOverlay');
 const primary = $('primary');
 const secondary = $('secondary');
 const C = {
-  pale: '#20231f', low: '#a4aaa0', violet: '#777e72',
-  blue: '#252a22', mint: '#e9161e', red: '#e9161e', black: '#fff',
-  blade: '#b9bcba', softRed: '#efc8c5'
+  pale: '#fff', low: '#a4aaa0', violet: '#777e72',
+  blue: '#fff', mint: '#C00000', red: '#C00000', black: '#1e1e1e',
+  blade: '#fff', softRed: '#C00000'
 };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Enabled by the assembler only when both original font files are available.
-const originalDisplayFont = false;
+// Native Avenir lettering for words; square-pixel readouts still use digitRun.
+const nativeDisplayText = true;
 const BLADE_SCALE = .8;
 const BLADE_OFFSET_X = -88;
 const BLADE_OFFSET_Y = 82;
@@ -596,28 +602,7 @@ function profileFrame(samples) {
 }
 
 function blade() {
-  const material = '<defs>' +
-    '<linearGradient id="bladeMetalFill" gradientUnits="userSpaceOnUse" x1="230" y1="202" x2="1230" y2="430">' +
-    '<stop offset="0" stop-color="#dce1e9"/>' +
-    '<stop offset=".28" stop-color="#cbd2df"/>' +
-    '<stop offset=".57" stop-color="#c3cbd9"/>' +
-    '<stop offset=".82" stop-color="#d2d8e3"/>' +
-    '<stop offset="1" stop-color="#dce1e9"/>' +
-    '</linearGradient>' +
-    '<filter id="bladeMetalGrain" filterUnits="userSpaceOnUse" x="220" y="195" width="1060" height="205" color-interpolation-filters="sRGB">' +
-    '<feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="17" stitchTiles="stitch" result="metalNoise"/>' +
-    '<feColorMatrix in="metalNoise" type="saturate" values="0"/>' +
-    '<feComponentTransfer result="grainTone">' +
-    '<feFuncR type="linear" slope=".22" intercept=".82"/>' +
-    '<feFuncG type="linear" slope=".22" intercept=".82"/>' +
-    '<feFuncB type="linear" slope=".22" intercept=".84"/>' +
-    '<feFuncA type="table" tableValues="1 1"/>' +
-    '</feComponentTransfer>' +
-    // Multiply the color only; opaque grain leaves the original shape alpha intact.
-    '<feComposite in="SourceGraphic" in2="grainTone" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>' +
-    '</filter></defs>';
-  return material + path(bladeOutline + ' ' + bladeDetails[0], 'none', 0, 'url(#bladeMetalFill)',
-    'fill-rule="evenodd" filter="url(#bladeMetalGrain)"');
+  return path(bladeOutline + ' ' + bladeDetails[0], 'none', 0, C.blade, 'fill-rule="evenodd"');
 }
 
 const celebrationDuration = 3000;
@@ -645,9 +630,9 @@ function drawCelebrationArt(elapsedMs, reducedMotion = false, skater = 'female')
   const frameIndex = reducedMotion ? celebrationFrames.length - 1 :
     Math.min(celebrationFrames.length - 1, Math.floor(elapsed / celebrationDuration * celebrationFrames.length));
   const pose = celebrationFrames[frameIndex];
-  const ink = '#292a28';
-  const shadow = '#5c5e58';
-  const red = '#e9161e';
+  const ink = '#fff';
+  const shadow = '#b8b8b8';
+  const red = '#C00000';
   const pitch = 7;
   const dotRadius = 2.65;
   const hipY = 332;
@@ -976,7 +961,7 @@ function setButton(button, text, handler, kind = '', displayText = text) {
   button.disabled = false;
   button.className = kind;
   button.setAttribute('aria-label', text);
-  button.innerHTML = originalDisplayFont ?
+  button.innerHTML = nativeDisplayText ?
     '<span class="display-action">' + svgText(displayText) + '</span>' : wordSvg(displayText, 'semibold');
   button.dataset.text = text;
   button.onclick = event => {
@@ -1338,9 +1323,9 @@ function renderState() {
   $('homeTap').hidden = state !== 'home';
   $('title').setAttribute('aria-label', title);
   $('title').hidden = state === 'celebration' && !reduceMotion && celebrationElapsed < celebrationDuration;
-  $('title').innerHTML = originalDisplayFont ? svgText(title) : wordSvg(title, 'black');
+  $('title').innerHTML = nativeDisplayText ? svgText(title) : wordSvg(title, 'black');
   $('instruction').textContent = instruction;
-  $('title').className = (originalDisplayFont ? 'original-type ' : '') +
+  $('title').className = (nativeDisplayText ? 'original-type ' : '') +
     (state === 'stopped' || state === 'fault' || state === 'estop' ? 'red' : state === 'complete' ? 'mint' : '');
   $('home').hidden = false;
   $('home').disabled = state === 'home' || state === 'estop';
@@ -1447,8 +1432,8 @@ let hollowModalOpen = false;
 const settingsBackground = ['navigation', 'wheelPicker', 'actions', 'stageSvg', 'brandHome', 'homeTap', 'prepareControls', 'passSettings'];
 function openSettings() {
   if (settingsModalOpen || hollowModalOpen || commandPending || clampConfirmedAt !== null) return;
-  $('settingsDialogTitle').innerHTML = originalDisplayFont ? 'SETTINGS' : wordSvg('SETTINGS', 'black', 'start');
-  $('settingsDialogTitle').className = originalDisplayFont ? 'original-type' : '';
+  $('settingsDialogTitle').innerHTML = nativeDisplayText ? 'SETTINGS' : wordSvg('SETTINGS', 'black', 'start');
+  $('settingsDialogTitle').className = nativeDisplayText ? 'original-type' : '';
   $('settingsDialogTitle').setAttribute('aria-label', 'Settings');
   settingsModalOpen = true;
   $('settingsModal').hidden = false;
@@ -1522,8 +1507,8 @@ function closeHollowPicker(restoreFocus = true) {
 }
 function openHollowPicker() {
   if (!['hollow', 'wheelChange'].includes(state) || hollowModalOpen) return;
-  $('hollowDialogTitle').innerHTML = originalDisplayFont ? 'SELECT WHEEL SIZE' : wordSvg('SELECT WHEEL SIZE', 'black', 'start');
-  $('hollowDialogTitle').className = originalDisplayFont ? 'original-type' : '';
+  $('hollowDialogTitle').innerHTML = nativeDisplayText ? 'SELECT WHEEL SIZE' : wordSvg('SELECT WHEEL SIZE', 'black', 'start');
+  $('hollowDialogTitle').className = nativeDisplayText ? 'original-type' : '';
   $('hollowDialogTitle').setAttribute('aria-label', 'Select wheel size');
   $('hollowChoices').innerHTML = hollowOptions.map((size, index) =>
     '<button id="hollowOption' + index + '" type="button" aria-label="' + size +
@@ -1593,8 +1578,9 @@ function wordSvg(text, weight = 'semibold', align = 'center') {
     drawWord(text, centerX, 3, 1, 'currentColor', weight) + '</svg>';
 }
 function caption(value, x, y, size = 24, color = C.pale, anchor = 'middle', extra = '') {
+  if (color !== C.red && color !== C.mint) color = C.pale;
   return '<text x="' + x + '" y="' + y + '" fill="' + color +
-    '" font-family="Helvetica Neue,Arial,sans-serif" font-size="' + size +
+    '" font-family="Avenir UI,Avenir,Avenir Next,sans-serif" font-size="' + size +
     '" font-weight="500" letter-spacing=".2" text-anchor="' + anchor + '" ' + extra + '>' + value + '</text>';
 }
 const CLAMP_REGION = { x: 520, y: 240, width: 710, height: 120 };
@@ -1656,21 +1642,22 @@ function drawProbeMount(removing, x = 512, y = 320, scale = 1.35, removed = fals
   return '<g class="probe-attachment probe-mechanism' + (removing ? ' probe-removal' : '') +
     (removed ? ' is-removed' : '') + '" data-probe-motion="' + (removing ? 'disengage' : 'engage') +
     '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(17 -24)">' +
-    '<circle class="probe-mount-halo" cx="0" cy="0" r="23" fill="' + C.red + '"/>' +
-    '<path class="probe-fixed-mount" d="M14 -50 104 -76V20H14Z" fill="' + C.blade + '"/>' +
+    '<circle class="probe-mount-halo" cx="0" cy="0" r="23" fill="none" stroke="' + C.red + '" stroke-width="2.6"/>' +
+    '<path class="probe-fixed-mount" d="M14 -50 104 -76V20H14Z" fill="none" stroke="' + C.blade + '" stroke-width="2.6" stroke-linejoin="round"/>' +
     '<g class="probe-swing ' + (removing ? 'probe-disengage' : 'probe-engage') + '">' +
-    '<rect class="probe-arm" x="-138" y="-14" width="150" height="28" rx="8" fill="' + C.softRed + '"/>' +
-    '<rect class="probe-tip" x="-114" y="-90" width="4" height="74" rx="2" fill="' + C.violet + '"/>' +
-    '</g><circle class="probe-hinge" cx="0" cy="0" r="6.5" fill="' + C.violet + '"/></g>';
+    '<rect class="probe-arm" x="-138" y="-14" width="150" height="28" rx="8" fill="none" stroke="' + C.softRed + '" stroke-width="2.6"/>' +
+    '<rect class="probe-tip" x="-114" y="-90" width="4" height="74" rx="2" fill="none" stroke="' + C.pale + '" stroke-width="2.6"/>' +
+    '</g><circle class="probe-hinge" cx="0" cy="0" r="6.5" fill="none" stroke="' + C.low + '" stroke-width="2.6"/></g>';
 }
 function drawHousing(closed = false, x = 512, y = 320, scale = 1.35, pending = false) {
   return '<g opacity="' + (pending ? .28 : 1) + '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-2 96)">' +
     '<g class="housing-guide' + (closed ? ' is-closed' : '') + (pending ? ' is-pending' : '') + '">' +
-    '<rect class="housing-body" x="-120" y="-192" width="120" height="192" rx="4" fill="' + C.blade + '"/>' +
+    '<rect class="housing-body" x="-120" y="-192" width="120" height="192" rx="4" fill="none" stroke="' + C.blade + '" stroke-width="2.6"/>' +
     '<g class="housing-lid">' +
-    '<path class="housing-flap" d="M0 0V-192L50 -116Z" fill="' + C.softRed + '"/>' +
-    '<path d="M0 0V-116H50Z" fill="' + C.red + '" opacity=".10"/>' +
-    '</g><circle class="housing-hinge" cx="0" cy="0" r="3.5" fill="' + C.violet + '"/>' +
+    '<path class="housing-flap" d="M0 0V-192L50 -116Z" fill="none" stroke="' + C.softRed + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '<path d="M0 -116H50" fill="none" stroke="' + C.softRed + '" stroke-width="1.8" opacity=".45"/>' +
+    '</g><circle class="housing-hinge-ring" cx="0" cy="0" r="11" fill="none" stroke="' + C.red + '" stroke-width="2.2" opacity=".8"/>' +
+    '<circle class="housing-hinge" cx="0" cy="0" r="3.5" fill="none" stroke="' + C.low + '" stroke-width="2.6"/>' +
     '</g></g>';
 }
 function wheelAnnulus(x, y, outer, inner) {
@@ -1740,7 +1727,7 @@ function drawProfileReview() {
     if (rejected.length) facts.push(rejected.length + ' REJECTED');
     if (misses) facts.push(misses + ' MISSED');
   }
-  return atBladeHeight('<g class="profile-samples">' + path(line, C.blue, 2.8) +
+  return atBladeHeight('<g class="profile-samples">' + path(line, '#252a22', 2.8) +
       dots.map(sample => mark(sample, 3.8, C.red)).join('') +
       rejected.map(sample => mark(sample, 4.6, C.black, C.low, 1.7)).join('') + '</g>') +
     (facts.length ? caption(facts.join('  ·  '), 512, 456, 18, C.violet) : '');
