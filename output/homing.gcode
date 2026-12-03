@@ -9,6 +9,9 @@ $24=530
 $25=600
 ; Configured X travel in mm; the physical axis must support this distance.
 $130=450
+; X maximum speed in mm/min. GRBL caps every X move at this, homing included ($25 above
+; it has no effect). Raise it to home faster; too high and the X motor can stall.
+$110=1000
 ; Locate Z switch and complete the configured pull-off ($27).
 $HZ
 G21

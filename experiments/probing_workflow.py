@@ -10,6 +10,31 @@ from experiments.blade_probe import ProbeController, connect, probe_blade
 from src.line_smoothing import fit_blade_profile
 from src.spline_to_gcode import generate_gcode
 
+def scan_ended_on_misses(attempts_path):
+    """True when the scan stopped on consecutive misses (it ran off the end of the blade),
+    not at its X boundary. Read from the attempts log, whose rows are in scan order."""
+    attempts_path = Path(attempts_path)
+    if not attempts_path.exists():
+        return False
+    rows = attempts_path.read_text().strip().splitlines()[1:]
+    return bool(rows) and rows[-1].rsplit(',', 1)[-1].strip() == '0'
+
+
+def extend_past_last_contact(path_points, points, fit, extend_mm):
+    """Add one point extend_mm beyond the low-X end of the fitted path (where scanning ends),
+    continuing the slope between the two lowest-X contacts the fit kept. path_points and
+    points are in probe coordinates with X increasing. Misses are never part of points."""
+    if extend_mm <= 0:
+        return path_points
+    valid = np.asarray(points)[~np.asarray(fit['outlier_mask'], dtype=bool)]
+    if len(valid) < 2:
+        return path_points
+    (x0, z0), (x1, z1) = valid[0], valid[1]
+    slope = (z1 - z0) / (x1 - x0)
+    x_end, z_end = path_points[0]
+    return np.vstack([[x_end - extend_mm, z_end - slope * extend_mm], path_points])
+
+
 @dataclass
 class ProbedBlade:
     controller: ProbeController
@@ -110,8 +135,9 @@ class ProbedBlade:
 def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
                          probe_feed=145.0, travel_feed=550.0, x_feed=650.0,
                          cut_feed=300.0, homing_search_feed=600.0,
-                         homing_approach_feed=530.0):
-    """Offsets describe the wheel contact point relative to the probe tip."""
+                         homing_approach_feed=530.0, end_extension_mm=0.0):
+    """Offsets describe the wheel contact point relative to the probe tip. If the scan ends
+    on misses, the cut continues end_extension_mm past the last contact (0 = off)."""
     if not all(np.isfinite(value) for value in (x_offset_mm, z_offset_mm)):
         raise ValueError('Wheel offsets must be finite millimeter values')
     parser = argparse.ArgumentParser(description="Home, probe, preview the fit, then ask whether to cut.")
@@ -157,7 +183,12 @@ def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
             if len(points) < 3:
                 raise RuntimeError('Need at least three contacts to fit; measurements were saved, no cut sent')
             result = fit_blade_profile(np.asarray(points))
-            path = result['path_points_mm'][::-1].copy()  # Cut in negative X.
+            path = result['path_points_mm']
+            if scan_ended_on_misses(csv_path.with_name(csv_path.stem + '_attempts.csv')):
+                path = extend_past_last_contact(path, points, result, end_extension_mm)
+                if end_extension_mm > 0:
+                    print(f'Scan ended on misses: cut continues {end_extension_mm:g} mm past the last contact')
+            path = path[::-1].copy()  # Cut in negative X.
             # Offsets describe the wheel contact point relative to the probe.
             # Move the carriage oppositely to place the wheel on the measured surface.
             path[:, 0] -= x_offset_mm

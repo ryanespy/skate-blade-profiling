@@ -34,14 +34,15 @@ PASSES = {'min': 1, 'max': 20, 'default': 5}
 # What CHECK THE WHEEL offers. The operator's last choice is remembered on the screen; the
 # server refuses anything outside these limits. PLACEHOLDERS: set them for your grinder.
 CUT_SETTINGS = {
-    'rpm':   {'min': 1000, 'max': 3600, 'step': 100,  'default': 3000},  # grinding wheel speed
+    'rpm':   {'min': 1000, 'max': 3000, 'step': 100,  'default': 3000},  # grinding wheel speed
     'feed':  {'min': 100,  'max': 1000, 'step': 50,   'default': 500},   # cutting feed, mm/min
     'depth': {'min': 0.01, 'max': 0.10, 'step': 0.01, 'default': 0.05},  # extra depth per cycle, mm
 }
 # GRBL sets spindle speed as a fraction of $30: S{rpm} gives rpm / $30 of full output. This
 # is written to $30 before every cut, so it must be what the grinder actually turns at full
 # output (measure it with a tachometer). It must be at least CUT_SETTINGS['rpm']['max'].
-SPINDLE_FULL_SPEED_RPM = 3600
+# 3000 = the 140 W motor's rated speed, so S3000 is 100% output (the motor's maximum).
+SPINDLE_FULL_SPEED_RPM = 3000
 SPINUP_S = 3.0        # wait after M3 before the wheel touches the blade
 # The on-screen STOP always halts GRBL (feed hold + soft reset, which also turns the spindle
 # output off). To also cut motor power, wire a relay coil to a Pi GPIO pin, with its contacts

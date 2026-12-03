@@ -100,8 +100,8 @@ def run_csv():
 def probe_and_cut():
     # Physical wheel contact-point offsets relative to the probe tip, in mm.
     x_offset_mm = 50.0
-    z_offset_mm = -2.25
-    
+    z_offset_mm = -2.15
+
     # Editable feed rates, all in mm/min.
     probe_feed = 250.0
     travel_feed = 2000.0  # Z positioning and retract.
@@ -113,13 +113,16 @@ def probe_and_cut():
     # Grinding settings. The touchscreen (ui_server.py) replaces cut_feed and these with
     # the values picked on CHECK THE WHEEL.
     depth_per_pass_mm = 0.05  # each pass after the first cuts this much deeper
-    spindle_rpm = None        # None: the grinder is on its own switch. A number starts it
+    spindle_rpm = 3000        # None: the grinder is on its own switch. A number starts it
     #                           with M3 and stops it with M5 (GRBL $30 = rpm at full output).
+    # When the scan ends on misses (the end of the blade), carry the cut this far past the
+    # last contact, along the slope of the last two valid contacts. The misses are not used.
+    end_extension_mm = 3.0
     with run_probing_workflow(
         x_offset_mm=x_offset_mm, z_offset_mm=z_offset_mm,
         probe_feed=probe_feed, travel_feed=travel_feed, x_feed=x_feed,
         cut_feed=cut_feed, homing_search_feed=homing_search_feed,
-        homing_approach_feed=homing_approach_feed,
+        homing_approach_feed=homing_approach_feed, end_extension_mm=end_extension_mm,
     ) as job:
         plot_probe_fit(job.points, job.fit)
         while True:
@@ -174,4 +177,3 @@ def cut_only():
 if __name__ == '__main__':
     # cut_only()
     probe_and_cut()
-
