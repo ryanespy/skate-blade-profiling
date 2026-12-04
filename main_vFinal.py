@@ -119,8 +119,8 @@ def probe_and_cut():
     travel_feed = 2000.0  # Z positioning and retract.
     x_feed = 2000.0      # X positioning, scanning, and return paths.
     cut_feed = 500.0
-    homing_search_feed = 1500.0
-    homing_approach_feed = 530.0
+    homing_search_feed = 600.0    # first, fast approach to each switch ($25); Z is capped at 500 by $112
+    homing_approach_feed = 60.0   # second, slow approach that sets home ($24); gentle and repeatable
 
     # Grinding settings. The touchscreen (ui_server.py) replaces cut_feed and these with
     # the values picked on CHECK THE WHEEL.
@@ -179,7 +179,7 @@ def cut_only():
             if state not in {"Idle", "Alarm"}:
                 raise RuntimeError(f"Cannot home from {state}")
             controller.run_file(output_dir / "homing.gcode",
-                                setting_overrides={"$24": 530, "$25": 800})
+                                setting_overrides={"$24": 60, "$25": 600})
             controller.move(x=start_x, feed=1000, timeout=60)
             controller.move(z=start_z, feed=145, timeout=60)
             controller.run_file(profile)

@@ -5,7 +5,7 @@
 ; Verify both switches report correctly before running.
 $22=1
 $23=5
-$24=530
+$24=60
 $25=600
 ; Configured X travel in mm; the physical axis must support this distance.
 $130=450
