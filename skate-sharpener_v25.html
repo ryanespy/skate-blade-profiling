@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1e1e1e">
+<meta name="theme-color" content="#ffffff">
 <title>RED · Skate Sharpener · v25 · Pi</title>
 <style>@font-face { font-family:"Avenir UI"; src:local("Avenir-Medium"),local("Avenir Medium"); font-style:normal; font-weight:500; font-display:swap; }
 
@@ -12,7 +12,7 @@
 
 
 
-:root { color-scheme:dark; --screen:#1e1e1e; --pale:#fff; --muted:#fff; --violet:#b8b8b8; --blue:#fff; --brand:#C00000; --action-ink:#fff; --corner-ratio:.28; --corner-panel:32px; --corner-screen:0px; --mint:var(--brand); --red:var(--brand); }
+:root { color-scheme:light; --screen:#fff; --pale:#20231f; --muted:#656b62; --violet:#777e72; --blue:#20231f; --border:#a9aea4; --border-subtle:#d9ddd5; --border-strong:#73786f; --hover:#f1f3ee; --divider:#e3e7df; --modal-shade:#20231f24; --modal-shadow:#20231f1a; --brand:#C00000; --action-ink:#fff; --corner-ratio:.28; --corner-panel:32px; --corner-screen:0px; --mint:var(--brand); --red:var(--brand); }
 * { box-sizing:border-box; }
 html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--screen); }
 body { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-weight:500; font-synthesis:none; color:var(--pale); -webkit-font-smoothing:antialiased; }
@@ -32,7 +32,7 @@ header { position:absolute; top:66px; left:48px; width:928px; text-align:center;
 h1 { margin:0; height:60px; color:var(--blue); font-weight:900; line-height:60px; }
 h1.original-type,#settingsDialogTitle.original-type,#hollowDialogTitle.original-type { -webkit-text-stroke:.3px currentColor; paint-order:stroke fill; }
 h1 svg { display:inline-block; width:auto; max-width:880px; height:44px; vertical-align:top; }
-h1.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:46px; font-weight:900; font-synthesis:none; letter-spacing:.01em; white-space:nowrap; }
+h1.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:40px; font-weight:900; font-synthesis:none; letter-spacing:.01em; white-space:nowrap; }
 h1.red { color:var(--red); } h1.mint { color:var(--mint); }
 #instruction { margin:0; }
 button { --ink:var(--blue); --control-height:64px; --control-radius:calc(var(--control-height)*var(--corner-ratio)); display:grid; place-items:center; min-height:64px; padding:0 16px; background:var(--screen); border:2px solid var(--ink); border-radius:var(--control-radius); color:var(--ink); font-family:inherit; font-size:24px; font-weight:500; line-height:1; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:background .16s,border-color .16s; }
@@ -41,12 +41,13 @@ button svg { display:block; width:100%; height:34px; pointer-events:none; }
 button[hidden],[hidden] { display:none !important; }
 button:hover:not(:disabled) { background:color-mix(in srgb,var(--ink) 12%,transparent); }
 button:focus-visible { outline:3px solid var(--ink); outline-offset:5px; }
+button.accept:focus-visible,button.stop:focus-visible { outline-color:var(--pale); }
 button:active:not(:disabled) { background:color-mix(in srgb,var(--ink) 20%,transparent); }
 button:disabled { opacity:.3; cursor:default; }
 button.accept { --ink:var(--action-ink); background:var(--brand); border-color:var(--brand); }
 button.accept:hover:not(:disabled),button.stop:hover:not(:disabled) { background:var(--brand); border-color:var(--brand); filter:brightness(.95); }
 button.accept:active:not(:disabled) { background:var(--brand); filter:brightness(.9); }
-button.muted { --ink:var(--pale); border-color:#ffffff80; background:var(--screen); }
+button.muted { --ink:var(--pale); border-color:var(--border); background:var(--screen); }
 button.stop { --ink:var(--action-ink); display:flex; align-items:center; justify-content:center; gap:14px; background:var(--brand); border-color:var(--brand); }
 button.stop::before { content:""; width:14px; height:14px; background:currentColor; }
 button.stop svg { width:96px; height:32px; }
@@ -58,12 +59,12 @@ button.stop svg { width:96px; height:32px; }
 #estop svg { width:30px; height:30px; }
 #estop:hover:not(:disabled) { background:#C00000; border-color:#C00000; }
 #estop:active:not(:disabled) { background:#C00000; border-color:#C00000; }
-#estop:focus-visible { outline:3px solid #fff; outline-offset:3px; }
-#navigation button { --control-height:48px; width:48px; height:48px; min-height:48px; padding:9px; border:1px solid #ffffff66; border-radius:50%; --ink:var(--pale); }
+#estop:focus-visible { outline:3px solid var(--pale); outline-offset:3px; }
+#navigation button { --control-height:48px; width:48px; height:48px; min-height:48px; padding:9px; border:1px solid var(--border); border-radius:50%; --ink:var(--pale); }
 #navigation button svg { width:28px; height:28px; }
-#settings { --ink:#fff !important; background:var(--screen); }
-#settings:hover:not(:disabled) { background:#333; }
-#settings[aria-expanded="true"] { background:#333; border-color:#fff; }
+#settings { --ink:var(--pale) !important; background:var(--screen); }
+#settings:hover:not(:disabled) { background:var(--hover); }
+#settings[aria-expanded="true"] { background:var(--hover); border-color:var(--border-strong); }
 /* Shown only when the screen is not driving the real machine. */
 #modeTag { position:absolute; right:48px; top:38px; margin:0; color:var(--muted); font-size:14px; font-weight:500; letter-spacing:.14em; line-height:20px; pointer-events:none; }
 #screen.is-home #modeTag { display:none; }
@@ -78,22 +79,22 @@ button.stop svg { width:96px; height:32px; }
 #passSettings { position:absolute; left:48px; top:144px; width:928px; height:304px; }
 #passSettings label { margin:0; }
 .pass-controls { position:absolute; inset:0; display:grid; grid-template-columns:100px 140px 272px 140px 100px; align-items:center; justify-content:center; gap:32px; }
-.pass-controls button { --control-height:140px; width:140px; height:140px; min-height:140px; padding:0; border-radius:50%; corner-shape:round; --ink:var(--pale); border-color:#ffffff80; background:var(--screen); font-weight:500; }
+.pass-controls button { --control-height:140px; width:140px; height:140px; min-height:140px; padding:0; border-radius:50%; corner-shape:round; --ink:var(--pale); border-color:var(--border); background:var(--screen); font-weight:500; }
 .pass-controls button.cycle-step-five { --control-height:100px; width:100px; height:100px; min-height:100px; }
 .pass-controls button svg { width:80px; height:48px; }
 .pass-controls button.cycle-step-five svg { width:72px; height:43px; }
 #passCount { display:block; width:272px; height:208px; }
 #passCount svg { width:100%; height:100%; }
 #prepareControls { position:absolute; inset:0; pointer-events:none; }
-.prepare-item { position:absolute; top:166px; width:448px; height:312px; text-align:left; background:var(--screen); border:1px solid #ffffff40; border-radius:var(--corner-panel); transition:background .2s,border-color .2s; }
+.prepare-item { position:absolute; top:166px; width:448px; height:312px; text-align:left; background:var(--screen); border:1px solid var(--border-subtle); border-radius:var(--corner-panel); transition:background .2s,border-color .2s; }
 #prepareProbeStep { left:48px; }
 #prepareHousingStep { left:528px; }
-.prepare-item.is-active { background:var(--screen); border-color:#ffffffb3; }
-.prepare-item.is-confirmed { background:var(--screen); border-color:#ffffff80; }
+.prepare-item.is-active { background:var(--screen); border-color:var(--border-strong); }
+.prepare-item.is-confirmed { background:var(--screen); border-color:var(--border); }
 .prepare-visual { position:absolute; left:calc(50% - 180px); top:56px; width:360px; height:166px; overflow:visible; }
 .prepare-visual .confirmation-check { display:none; }
 .prepare-item button { position:absolute; top:224px; left:24px; width:calc(100% - 48px); height:64px; pointer-events:auto; }
-.prepare-item button.is-confirmed:disabled { opacity:1; background:var(--screen); border-color:#fff; --ink:#fff; }
+.prepare-item button.is-confirmed:disabled { opacity:1; background:var(--screen); border-color:var(--border-strong); --ink:var(--pale); }
 .prepare-item button.is-confirmed { display:flex; justify-content:center; align-items:center; gap:14px; }
 .prepare-item button.is-confirmed::before { content:""; width:16px; height:9px; flex:none; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-3px) rotate(-45deg); }
 .prepare-item button.is-confirmed svg { width:224px; flex:0 1 224px; }
@@ -103,19 +104,19 @@ button.stop svg { width:96px; height:32px; }
 #hollowValue { display:block; width:252px; height:88px; padding:0; background:transparent; }
 #hollowValue svg { display:block; width:100%; height:100%; pointer-events:none; }
 /* The same grinding settings are available through the global gear button. */
-#settingsModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#0008; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
-.settings-dialog { width:640px; padding:28px; border:1.5px solid #ffffff80; border-radius:var(--corner-panel); background:var(--screen); box-shadow:0 18px 55px #0008; animation:modal-in .18s ease-out; }
+#settingsModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:var(--modal-shade); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.settings-dialog { width:640px; padding:28px; border:1.5px solid var(--border); border-radius:var(--corner-panel); background:var(--screen); box-shadow:0 18px 55px var(--modal-shadow); animation:modal-in .18s ease-out; }
 .settings-dialog-top { position:relative; display:flex; align-items:center; justify-content:center; min-height:48px; margin-bottom:16px; }
 #settingsDialogTitle { margin:0; max-width:calc(100% - 112px); height:40px; line-height:40px; text-align:center; }
 #settingsDialogTitle svg { display:block; width:auto; max-width:100%; height:36px; margin-inline:auto; }
-#settingsDialogTitle.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; }
-#closeSettings { position:absolute; right:0; top:0; width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff80; border-radius:50%; background:var(--screen); color:var(--muted); font-size:28px; font-weight:500; }
+#settingsDialogTitle.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:36px; font-weight:900; font-synthesis:none; }
+#closeSettings { position:absolute; right:0; top:0; width:48px; height:48px; min-height:48px; padding:0; border:1px solid var(--border); border-radius:50%; background:var(--screen); color:var(--muted); font-size:28px; font-weight:500; }
 #settingsHint { margin:0 0 12px; color:var(--muted); font-size:16px; line-height:24px; text-align:center; }
 #cutSettings { width:100%; }
 .cut-row { display:grid; grid-template-columns:64px 1fr 64px; grid-template-rows:30px 72px; column-gap:16px; align-items:center; height:112px; }
-.cut-row + .cut-row { border-top:1px solid #ffffff26; padding-top:4px; }
+.cut-row + .cut-row { border-top:1px solid var(--divider); padding-top:4px; }
 .cut-label { grid-column:1 / -1; color:var(--muted); font-size:17px; font-weight:500; letter-spacing:.12em; line-height:30px; text-align:center; }
-.cut-row button { --control-height:64px; width:64px; height:64px; min-height:64px; padding:0; border-radius:50%; --ink:var(--pale); border-color:#ffffff80; background:var(--screen); }
+.cut-row button { --control-height:64px; width:64px; height:64px; min-height:64px; padding:0; border-radius:50%; --ink:var(--pale); border-color:var(--border); background:var(--screen); }
 .cut-row button svg { width:48px; height:29px; }
 .cut-value { display:flex; align-items:flex-end; justify-content:center; gap:10px; }
 .cut-value svg { display:block; flex:none; }
@@ -129,21 +130,21 @@ button.stop svg { width:96px; height:32px; }
 @keyframes wheel-wait { 0%,100% { opacity:.45; } 50% { opacity:1; } }
 .wheel-visual.is-installed .wheel-disk { filter:drop-shadow(0 0 10px #C0000099) drop-shadow(0 0 28px #C0000066); animation:wheel-confirmed-glow .6s ease-out both; }
 @keyframes wheel-confirmed-glow { from { filter:drop-shadow(0 0 0 #C0000000) drop-shadow(0 0 0 #C0000000); } to { filter:drop-shadow(0 0 10px #C0000099) drop-shadow(0 0 28px #C0000066); } }
-#hollowModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:#0008; -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
-.hollow-dialog { width:700px; padding:24px; border:1.5px solid #ffffff80; border-radius:var(--corner-panel); background:var(--screen); box-shadow:0 18px 55px #0008; animation:modal-in .18s ease-out; }
+#hollowModal { position:absolute; inset:0; z-index:30; display:grid; place-items:center; background:var(--modal-shade); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); }
+.hollow-dialog { width:700px; padding:24px; border:1.5px solid var(--border); border-radius:var(--corner-panel); background:var(--screen); box-shadow:0 18px 55px var(--modal-shadow); animation:modal-in .18s ease-out; }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .hollow-dialog { background:var(--screen); -webkit-backdrop-filter:blur(22px) saturate(1.1); backdrop-filter:blur(22px) saturate(1.1); } }
 @keyframes modal-in { from { opacity:0; transform:translateY(8px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
 .hollow-dialog-top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:24px; }
 #hollowDialogTitle { margin:0; height:40px; line-height:40px; }
 #hollowDialogTitle svg { display:block; width:auto; max-width:550px; height:36px; }
-#hollowDialogTitle.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:42px; font-weight:900; font-synthesis:none; white-space:nowrap; }
+#hollowDialogTitle.original-type { font-family:"Avenir UI",Avenir,"Avenir Next",sans-serif; font-size:36px; font-weight:900; font-synthesis:none; white-space:nowrap; }
 .hollow-dialog p { font-size:18px; color:var(--muted); margin:0; }
 #closeSettings svg,#closeHollow svg { width:24px; height:24px; }
-#closeHollow { width:48px; height:48px; min-height:48px; padding:0; border:1px solid #ffffff80; border-radius:50%; background:var(--screen); font-size:28px; font-weight:500; }
+#closeHollow { width:48px; height:48px; min-height:48px; padding:0; border:1px solid var(--border); border-radius:50%; background:var(--screen); font-size:28px; font-weight:500; }
 #hollowChoices { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
-#hollowChoices button { --control-height:88px; min-height:88px; padding:0 6px; background:var(--screen); border:1.5px solid #ffffff80; }
+#hollowChoices button { --control-height:88px; min-height:88px; padding:0 6px; background:var(--screen); border:1.5px solid var(--border); }
 #hollowChoices button svg { width:100%; height:82px; }
-#hollowChoices button:hover { border-color:var(--pale); background:#333; }
+#hollowChoices button:hover { border-color:var(--pale); background:var(--hover); }
 #hollowChoices button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:var(--action-ink); }
 #screen.is-celebrating #title:not([hidden]) { animation:completion-title .35s ease-out both; }
 @keyframes completion-title { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
@@ -304,13 +305,14 @@ const stageOverlay = $('stageOverlay');
 const primary = $('primary');
 const secondary = $('secondary');
 const C = {
-  pale: '#fff', low: '#a4aaa0', violet: '#777e72',
-  blue: '#fff', mint: '#C00000', red: '#C00000', black: '#1e1e1e',
-  blade: '#fff', softRed: '#C00000'
+  pale: '#20231f', low: '#73786f', violet: '#777e72',
+  blue: '#20231f', mint: '#C00000', red: '#C00000', black: '#fff',
+  blade: '#b9bcba', softRed: '#C00000'
 };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Native Avenir lettering for words; square-pixel readouts still use digitRun.
 const nativeDisplayText = true;
+let grindProgressBounds = { start: 268, end: 756 };
 const BLADE_SCALE = .8;
 const BLADE_OFFSET_X = -88;
 const BLADE_OFFSET_Y = 82;
@@ -630,8 +632,8 @@ function drawCelebrationArt(elapsedMs, reducedMotion = false, skater = 'female')
   const frameIndex = reducedMotion ? celebrationFrames.length - 1 :
     Math.min(celebrationFrames.length - 1, Math.floor(elapsed / celebrationDuration * celebrationFrames.length));
   const pose = celebrationFrames[frameIndex];
-  const ink = '#fff';
-  const shadow = '#b8b8b8';
+  const ink = '#20231f';
+  const shadow = '#777e72';
   const red = '#C00000';
   const pitch = 7;
   const dotRadius = 2.65;
@@ -952,9 +954,29 @@ function fit() {
   for (const element of [screen, $('estopLayer')]) {
     element.style.setProperty('--scale', Math.min(innerWidth / 1024, innerHeight / 600));
   }
+  updateGrindProgressBounds();
 }
 addEventListener('resize', fit);
 fit();
+document.fonts?.ready.then(updateGrindProgressBounds);
+document.fonts?.addEventListener('loadingdone', updateGrindProgressBounds);
+
+function updateGrindProgressBounds() {
+  if (state !== 'grinding' || !document.createRange) return;
+  // Measure the lettering, not the full-width heading. Cache logical SVG coordinates
+  // when its layout changes so the animation does not measure the page every frame.
+  const range = document.createRange();
+  range.selectNodeContents($('title'));
+  const text = range.getBoundingClientRect();
+  const frame = screen.getBoundingClientRect();
+  if (![text.left, text.right, text.width, frame.left, frame.width].every(Number.isFinite) ||
+      text.width <= 0 || frame.width <= 0) return;
+  const scale = frame.width / 1024;
+  grindProgressBounds = {
+    start: (text.left - frame.left) / scale,
+    end: (text.right - frame.left) / scale
+  };
+}
 
 function setButton(button, text, handler, kind = '', displayText = text) {
   button.hidden = false;
@@ -1425,6 +1447,7 @@ function renderState() {
   }
   if (state !== 'abort') announce(state === 'celebration' && $('title').hidden ?
     'Sharpening complete.' : title + '. ' + instruction);
+  updateGrindProgressBounds();
   draw(performance.now());
 }
 let hollowModalOpen = false;
@@ -1636,29 +1659,83 @@ function drawClamp(now) {
     '<circle cx="' + DIAL_X + '" cy="' + DIAL_Y + '" r="' + DIAL_HIT_RADIUS + '" fill="none" pointer-events="all"/>' +
     path(ring, 'none', 0, ringColor, 'fill-rule="evenodd" opacity=".45"') + sector + '</g></g>');
 }
+function mechanismPixelShape(name, color, pixel, bounds, contains) {
+  // Keep vector edges on a shared square grid, merging adjacent cells into row runs.
+  const cache = mechanismPixelShape.cache ||= new Map();
+  const key = name + ':' + color + ':' + pixel;
+  if (cache.has(key)) return cache.get(key);
+  let cells = '';
+  for (let row = Math.floor(bounds[1] / pixel); row <= Math.ceil(bounds[3] / pixel); row++) {
+    let start = null;
+    const last = Math.ceil(bounds[2] / pixel) + 1;
+    for (let column = Math.floor(bounds[0] / pixel); column <= last; column++) {
+      const filled = column < last && contains(column * pixel, row * pixel);
+      if (filled && start === null) start = column;
+      if (!filled && start !== null) {
+        cells += '<rect x="' + ((start - .5) * pixel) + '" y="' + ((row - .5) * pixel) +
+          '" width="' + ((column - start) * pixel) + '" height="' + pixel + '"/>';
+        start = null;
+      }
+    }
+  }
+  const art = '<g class="' + name + '" fill="' + color + '" shape-rendering="crispEdges">' + cells + '</g>';
+  cache.set(key, art);
+  return art;
+}
+function mechanismPixelOutline(name, vertices, color, pixel = 3, thickness = 6, closed = true) {
+  const half = thickness / 2;
+  const bounds = [Math.min(...vertices.map(p => p[0])) - half, Math.min(...vertices.map(p => p[1])) - half,
+    Math.max(...vertices.map(p => p[0])) + half, Math.max(...vertices.map(p => p[1])) + half];
+  return mechanismPixelShape(name, color, pixel, bounds, (x, y) => vertices.some((a, index) => {
+    const b = vertices[index + 1] || (closed ? vertices[0] : a);
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const along = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return (x - a[0] - along * dx) ** 2 + (y - a[1] - along * dy) ** 2 <= half * half;
+  }));
+}
+function mechanismPixelHalo(name, radius, pixel) {
+  const ring = mechanismPixelShape(name + '-ring', C.red, pixel, [-radius, -radius, radius, radius],
+    (x, y) => x * x + y * y <= radius * radius && x * x + y * y >= (radius - pixel * 2) ** 2);
+  const dots = (distance, count, phase) => Array.from({ length: count }, (_, index) => {
+    const angle = (index + phase) * Math.PI * 2 / count;
+    const x = Math.round(Math.cos(angle) * distance / pixel) * pixel;
+    const y = Math.round(Math.sin(angle) * distance / pixel) * pixel;
+    return '<rect x="' + (x - pixel / 2) + '" y="' + (y - pixel / 2) +
+      '" width="' + pixel + '" height="' + pixel + '"/>';
+  }).join('');
+  return '<g class="' + name + '" fill="' + C.red + '" shape-rendering="crispEdges">' + ring +
+    '<g opacity=".85">' + dots(radius + pixel * 2.5, 20, 0) + '</g>' +
+    '<g opacity=".6">' + dots(radius + pixel * 5, 24, .5) + '</g></g>';
+}
+function mechanismPixelHub(name, pixel) {
+  return mechanismPixelShape(name, C.low, pixel, [-pixel * 2, -pixel * 2, pixel * 2, pixel * 2],
+    (x, y) => Math.max(Math.abs(x), Math.abs(y)) <= pixel * 2 &&
+      (Math.abs(x) <= pixel || Math.abs(y) <= pixel)) +
+    '<rect x="' + (-pixel / 2) + '" y="' + (-pixel / 2) + '" width="' + pixel +
+      '" height="' + pixel + '" fill="' + C.black + '" shape-rendering="crispEdges"/>';
+}
 function drawProbeMount(removing, x = 512, y = 320, scale = 1.35, removed = false) {
-  // The probe and its arm rotate together around the fixed mount's hinge.
-  // Horizontal is engaged; rotating -90 degrees parks the arm below the hinge.
+  // The pixel probe and arm still rotate about the fixed hinge: lift to engage,
+  // then lower the same assembly to park it before grinding.
   return '<g class="probe-attachment probe-mechanism' + (removing ? ' probe-removal' : '') +
     (removed ? ' is-removed' : '') + '" data-probe-motion="' + (removing ? 'disengage' : 'engage') +
     '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(17 -24)">' +
-    '<circle class="probe-mount-halo" cx="0" cy="0" r="23" fill="none" stroke="' + C.red + '" stroke-width="2.6"/>' +
-    '<path class="probe-fixed-mount" d="M14 -50 104 -76V20H14Z" fill="none" stroke="' + C.blade + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+    mechanismPixelHalo('probe-mount-halo', 21, 3) +
+    mechanismPixelOutline('probe-fixed-mount', [[14,-50],[104,-76],[104,20],[14,20]], C.pale) +
     '<g class="probe-swing ' + (removing ? 'probe-disengage' : 'probe-engage') + '">' +
-    '<rect class="probe-arm" x="-138" y="-14" width="150" height="28" rx="8" fill="none" stroke="' + C.softRed + '" stroke-width="2.6"/>' +
-    '<rect class="probe-tip" x="-114" y="-90" width="4" height="74" rx="2" fill="none" stroke="' + C.pale + '" stroke-width="2.6"/>' +
-    '</g><circle class="probe-hinge" cx="0" cy="0" r="6.5" fill="none" stroke="' + C.low + '" stroke-width="2.6"/></g>';
+    mechanismPixelOutline('probe-arm', [[-130,-14],[4,-14],[12,-6],[12,6],[4,14],[-130,14],[-138,6],[-138,-6]], C.softRed) +
+    mechanismPixelOutline('probe-tip', [[-114,-90],[-110,-90],[-110,-16],[-114,-16]], C.pale, 2, 3) +
+    '</g>' + mechanismPixelHub('probe-hinge', 3) + '</g>';
 }
 function drawHousing(closed = false, x = 512, y = 320, scale = 1.35, pending = false) {
-  return '<g opacity="' + (pending ? .28 : 1) + '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-2 96)">' +
+  return '<g opacity="' + (pending ? .28 : 1) + '" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-2 88)">' +
     '<g class="housing-guide' + (closed ? ' is-closed' : '') + (pending ? ' is-pending' : '') + '">' +
-    '<rect class="housing-body" x="-120" y="-192" width="120" height="192" rx="4" fill="none" stroke="' + C.blade + '" stroke-width="2.6"/>' +
+    mechanismPixelOutline('housing-body', [[-114,-192],[-6,-192],[0,-186],[0,-6],[-6,0],[-114,0],[-120,-6],[-120,-186]], C.pale) +
     '<g class="housing-lid">' +
-    '<path class="housing-flap" d="M0 0V-192L50 -116Z" fill="none" stroke="' + C.softRed + '" stroke-width="2.6" stroke-linejoin="round"/>' +
-    '<path d="M0 -116H50" fill="none" stroke="' + C.softRed + '" stroke-width="1.8" opacity=".45"/>' +
-    '</g><circle class="housing-hinge-ring" cx="0" cy="0" r="11" fill="none" stroke="' + C.red + '" stroke-width="2.2" opacity=".8"/>' +
-    '<circle class="housing-hinge" cx="0" cy="0" r="3.5" fill="none" stroke="' + C.low + '" stroke-width="2.6"/>' +
-    '</g></g>';
+    mechanismPixelOutline('housing-flap', [[0,0],[0,-192],[50,-116]], C.softRed) +
+    mechanismPixelOutline('housing-fold', [[0,-116],[50,-116]], C.softRed, 3, 6, false) +
+    '</g>' + mechanismPixelHalo('housing-hinge-ring', 13, 2) +
+    mechanismPixelHub('housing-hinge', 2) + '</g></g>';
 }
 function wheelAnnulus(x, y, outer, inner) {
   return 'M' + (x - outer) + ' ' + y +
@@ -1732,12 +1809,15 @@ function drawProfileReview() {
       rejected.map(sample => mark(sample, 4.6, C.black, C.low, 1.7)).join('') + '</g>') +
     (facts.length ? caption(facts.join('  ·  '), 512, 456, 18, C.violet) : '');
 }
-function drawProgress(progress, y = 200, start = 96, end = 928, kind = 'grind') {
-  const head = lerp(start, end, progress);
-  return '<g class="' + kind + '-progress">' +
-    line(start, y, end, y, C.low, 1.7) +
-    (progress > 0 ? line(start, y, head, y, C.mint, 2.8) : '') +
-    point(head, y, 4, C.mint) + '</g>';
+function drawProgress(progress, y = 152) {
+  const { start, end } = grindProgressBounds;
+  const count = 40, gap = 3;
+  const size = (end - start - gap * (count - 1)) / count;
+  const completed = Math.floor(clamp(progress) * count);
+  return '<g class="grind-progress">' + Array.from({ length: count }, (_, index) =>
+    '<rect x="' + (start + index * (size + gap)) + '" y="' + (y - size / 2) +
+      '" width="' + size + '" height="' + size + '" fill="' +
+      (index < completed ? C.mint : C.blade) + '"/>').join('') + '</g>';
 }
 function wheel(x, y, rotation) {
   return '<g transform="rotate(' + rotation + ' ' + x + ' ' + y + ')">' +
