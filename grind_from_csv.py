@@ -27,7 +27,7 @@ from src.line_smoothing import fit_blade_profile
 PROJECT = Path(__file__).resolve().parent
 SETTINGS = ('x_offset_mm', 'z_offset_mm', 'probe_feed', 'travel_feed', 'x_feed', 'cut_feed',
             'homing_search_feed', 'homing_approach_feed', 'depth_per_pass_mm', 'spindle_rpm',
-            'end_extension_mm')
+            'end_extension_mm', 'x_step_mm', 'z_max_mm', 'x_start_mm', 'retract_mm')
 
 
 def probe_and_cut_settings():
@@ -86,7 +86,7 @@ def main(argv=None):
         print('Nothing sent.')
         return
 
-    run = argparse.Namespace(x_position=320.0, z_start=0.0, cut_feed=settings['cut_feed'],
+    run = argparse.Namespace(x_position=settings['x_start_mm'], z_start=0.0, cut_feed=settings['cut_feed'],
                              x_feed=settings['x_feed'], probe_feed=settings['probe_feed'],
                              travel_feed=settings['travel_feed'])
     stamp = time.strftime('%Y%m%d_%H%M%S')

@@ -20,12 +20,12 @@ Sequence:
 1. Home negative Z and then negative X using `output/homing.gcode` (`$23=5`).
    Zero is the backed-off position, not the pressed switch position.
 2. Begin at Z=0 (override with `--z-start`) and the requested absolute X.
-3. Probe in positive Z toward absolute Z=4.0 mm or the configured Z travel
-   bound, whichever is lower.
+3. Probe in positive Z toward the ceiling `z_max_mm` (set in `probe_and_cut()`, 20 mm)
+   or the configured Z travel bound, whichever is lower.
    GRBL's `G38.3` stops on electrical contact. The reported `PRB` result
    determines success; `Pn:P` is checked for unexpected initial contact.
 4. Record the contact in homed work coordinates. Retract 2 mm in negative Z by default,
-   then advance negative X by 1 mm. Retraction is clipped at the travel boundary.
+   then advance negative X by `x_step_mm` (set in `probe_and_cut()`, 1 mm). Retraction is clipped at the travel boundary.
    The next probe starts at this retracted height.
 5. On a miss, retract to that attempt's starting height. A contact resets the
    miss counter. The configured Z travel also bounds every probe stroke.
@@ -52,7 +52,7 @@ at initial Z, approaches its fitted height, executes, then retracts.
 No second home or serial reset occurs.
 After accepting, enter a positive whole number of passes. The first pass uses
 the offset base path, and each additional pass adds +0.05 mm Z (0, +0.05, +0.10,
-and so on). The 4.0 mm ceiling applies only to probing, not cutting.
+and so on). The `z_max_mm` ceiling applies only to probing, not cutting.
 Multi-pass cuts start in positive X and reverse direction each pass. At each
 shared endpoint, Z advances by 0.05 mm before X reverses. After the final pass,
 Z retracts to its initial height.
@@ -79,8 +79,8 @@ these settings persist on the controller.
 | --- | --- |
 | Initial X | 320 mm |
 | Initial Z | 0 mm |
-| X spacing | 1 mm |
-| Absolute Z probing ceiling | 4.0 mm from homed zero |
+| X spacing | `x_step_mm`, 1 mm |
+| Absolute Z probing ceiling | `z_max_mm`, 20 mm from homed zero |
 | Contact retract | 2 mm (`--retract-mm`) |
 | Probing | 145 (`--probe-feed`) |
 | X positioning/scan | 650 (`--x-feed`) |

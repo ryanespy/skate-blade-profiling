@@ -100,7 +100,19 @@ def run_csv():
 def probe_and_cut():
     # Physical wheel contact-point offsets relative to the probe tip, in mm.
     x_offset_mm = 50.0
-    z_offset_mm = -2.15
+    z_offset_mm = -5.1
+
+    # Probing. x_step_mm: distance between touches along the blade. Smaller = more points and
+    # better ends, but a longer scan and a slower fit (0.5 mm: about twice the scan time of
+    # 1 mm). Above 2 mm the fit starts rejecting good points on the curved ends.
+    # z_max_mm: highest Z the probe searches to before a touch counts as a miss.
+    # x_start_mm: X of the first touch (the toe end); the scan runs toward X = 0 from here.
+    # retract_mm: how far Z drops after each contact before moving to the next X, so the
+    # probe is clear of the blade (it cannot go below Z = 0).
+    retract_mm = 5.0
+    x_step_mm = 1
+    z_max_mm = 30.0
+    x_start_mm = 320.0
 
     # Editable feed rates, all in mm/min.
     probe_feed = 250.0
@@ -116,13 +128,15 @@ def probe_and_cut():
     spindle_rpm = 3000        # None: the grinder is on its own switch. A number starts it
     #                           with M3 and stops it with M5 (GRBL $30 = rpm at full output).
     # When the scan ends on misses (the end of the blade), carry the cut this far past the
-    # last contact, along the slope of the last two valid contacts. The misses are not used.
+    # last contact, along the slope of a straight line fitted through the valid contacts in
+    # the last 3 mm of the scan. The misses are not used.
     end_extension_mm = 3.0
     with run_probing_workflow(
         x_offset_mm=x_offset_mm, z_offset_mm=z_offset_mm,
         probe_feed=probe_feed, travel_feed=travel_feed, x_feed=x_feed,
         cut_feed=cut_feed, homing_search_feed=homing_search_feed,
         homing_approach_feed=homing_approach_feed, end_extension_mm=end_extension_mm,
+        x_step_mm=x_step_mm, z_max_mm=z_max_mm, x_start_mm=x_start_mm, retract_mm=retract_mm,
     ) as job:
         plot_probe_fit(job.points, job.fit)
         while True:

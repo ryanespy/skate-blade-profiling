@@ -157,8 +157,8 @@ def probe_blade(controller, *, x_position, z_start, probe_direction, csv_path,
         raise ValueError("Probe settings must be finite")
     if probe_direction != 1 or min(x_step, z_max, probe_feed, travel_feed, retract_mm, x_feed) <= 0:
         raise ValueError("Invalid probe direction, spacing, distance, or feed")
-    if not 0 <= z_start < z_max <= 4.0:
-        raise ValueError('Require 0 <= Z start < Z ceiling <= 4.0 mm')
+    if not 0 <= z_start < z_max:
+        raise ValueError('Require 0 <= Z start < Z ceiling')   # the Z travel limit is checked below
     if not isinstance(max_misses, int) or max_misses < 1:
         raise ValueError("max_misses must be a positive integer")
 

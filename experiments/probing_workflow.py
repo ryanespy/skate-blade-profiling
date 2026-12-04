@@ -20,17 +20,21 @@ def scan_ended_on_misses(attempts_path):
     return bool(rows) and rows[-1].rsplit(',', 1)[-1].strip() == '0'
 
 
-def extend_past_last_contact(path_points, points, fit, extend_mm):
-    """Add one point extend_mm beyond the low-X end of the fitted path (where scanning ends),
-    continuing the slope between the two lowest-X contacts the fit kept. path_points and
-    points are in probe coordinates with X increasing. Misses are never part of points."""
+def extend_past_last_contact(path_points, points, fit, extend_mm, slope_window_mm=3.0):
+    """Add one point extend_mm beyond the low-X end of the fitted path (where scanning ends).
+    Its slope is a least-squares line through the contacts the fit kept within the last
+    slope_window_mm of the scan (at least the last two), so probe noise on any single touch
+    barely moves it at any X step. path_points and points are in probe coordinates with X
+    increasing. Misses are never part of points."""
     if extend_mm <= 0:
         return path_points
     valid = np.asarray(points)[~np.asarray(fit['outlier_mask'], dtype=bool)]
     if len(valid) < 2:
         return path_points
-    (x0, z0), (x1, z1) = valid[0], valid[1]
-    slope = (z1 - z0) / (x1 - x0)
+    end = valid[valid[:, 0] <= valid[0, 0] + slope_window_mm + 1e-9]
+    if len(end) < 2:
+        end = valid[:2]
+    slope = np.polyfit(end[:, 0], end[:, 1], 1)[0]
     x_end, z_end = path_points[0]
     return np.vstack([[x_end - extend_mm, z_end - slope * extend_mm], path_points])
 
@@ -135,16 +139,19 @@ class ProbedBlade:
 def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
                          probe_feed=145.0, travel_feed=550.0, x_feed=650.0,
                          cut_feed=300.0, homing_search_feed=600.0,
-                         homing_approach_feed=530.0, end_extension_mm=0.0):
+                         homing_approach_feed=530.0, end_extension_mm=0.0,
+                         x_step_mm=1.0, z_max_mm=4.0, x_start_mm=None, retract_mm=None):
     """Offsets describe the wheel contact point relative to the probe tip. If the scan ends
-    on misses, the cut continues end_extension_mm past the last contact (0 = off)."""
+    on misses, the cut continues end_extension_mm past the last contact (0 = off).
+    x_step_mm is the spacing between touches; z_max_mm the highest Z a touch searches to;
+    x_start_mm the first touch's X (None: --x-position, default 320)."""
     if not all(np.isfinite(value) for value in (x_offset_mm, z_offset_mm)):
         raise ValueError('Wheel offsets must be finite millimeter values')
     parser = argparse.ArgumentParser(description="Home, probe, preview the fit, then ask whether to cut.")
     parser.add_argument('--x-position', type=float, default=320.0, help='First X in mm from home; scan proceeds in negative X')
     parser.add_argument('--x-end', type=float, help='Lowest allowed X; defaults to 0 mm, must not exceed starting X')
     parser.add_argument('--z-start', type=float, default=0.0, help='Initial clearance Z in mm from home (default 0)')
-    parser.add_argument('--probe-direction', type=int, choices=(1,), default=1, help='Probe positive Z toward motor; absolute ceiling Z=4.0 mm')
+    parser.add_argument('--probe-direction', type=int, choices=(1,), default=1, help='Probe positive Z toward motor, up to the z_max_mm ceiling')
     parser.add_argument('--retract-mm', type=float, default=2.0, help='Back off this far after contact before advancing X')
     parser.add_argument('--probe-feed', type=float, default=probe_feed, help='Probe speed in mm/min')
     parser.add_argument('--travel-feed', type=float, default=travel_feed, help='Z position/retract speed in mm/min')
@@ -152,7 +159,11 @@ def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
     parser.add_argument('--cut-feed', type=float, default=cut_feed, help='Generated cutting speed in mm/min')
     parser.add_argument('--port', default='COM5')
     args = parser.parse_args()
-    feeds = (args.probe_feed, args.travel_feed, args.x_feed, args.cut_feed,
+    if x_start_mm is not None:
+        args.x_position = float(x_start_mm)   # also used later for the cut's travel timeout
+    if retract_mm is not None:
+        args.retract_mm = float(retract_mm)   # Z drop after each contact (--retract-mm, default 2)
+    feeds =(args.probe_feed, args.travel_feed, args.x_feed, args.cut_feed,
              homing_search_feed, homing_approach_feed)
     if not all(np.isfinite(feed) and feed > 0 for feed in feeds):
         parser.error('All feed rates must be finite and positive (mm/min)')
@@ -178,7 +189,8 @@ def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
                                  z_start=args.z_start, probe_direction=args.probe_direction,
                                  x_end=args.x_end, csv_path=csv_path,
                                  probe_feed=args.probe_feed, travel_feed=args.travel_feed,
-                                 retract_mm=args.retract_mm, x_feed=args.x_feed)
+                                 retract_mm=args.retract_mm, x_feed=args.x_feed,
+                                 x_step=x_step_mm, z_max=z_max_mm)
             print(f'Measurements saved to {csv_path}')
             if len(points) < 3:
                 raise RuntimeError('Need at least three contacts to fit; measurements were saved, no cut sent')
