@@ -15,7 +15,8 @@ it calls needs what main_vFinal.py already needs (numpy, scipy, pyserial, matplo
 
 The page never talks to GRBL. It sends five commands and reads one status:
 
-    POST /api/probe/start     home, probe, fit           (START PROBING on ATTACH THE PROBE)
+    POST /api/probe/start     home, probe, fit           (START PROBING on ATTACH THE PROBE;
+                              {"quick": true} = QUICK PROBE, see ui_machine.QUICK_PROBE_*)
     POST /api/probe/cancel    feed hold, end the run     (CANCEL while probing)
     POST /api/grind/start     {"passes": N, "rpm": R,    (START GRINDING on SELECT CYCLES;
                                "feed": F, "depth": D}     rpm/feed/depth from CHECK THE WHEEL)
@@ -58,8 +59,9 @@ class Refused(Exception):
 class Session:
     """One sharpening on its own thread: home, probe, wait at review, grind."""
 
-    def __init__(self, simulate):
+    def __init__(self, simulate, quick=False):
         self.simulate = simulate
+        self.quick = quick     # QUICK PROBE: 8 mm touches checked against a saved full scan
         self.lock = threading.Lock()
         self.phase = 'probing'
         self.error = None
@@ -268,7 +270,7 @@ class Bridge:
         if session is not None and session.phase in ('probing', 'grinding'):
             raise Refused('The machine is already running.')
         self._end(session)   # a run waiting at review is told the cut is declined
-        self.session = Session(self.simulate)
+        self.session = Session(self.simulate, quick=body.get('quick') is True)
         self.session.thread.start()
 
     def cancel_probe(self, body):

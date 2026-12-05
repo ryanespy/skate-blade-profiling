@@ -14,11 +14,15 @@ While it runs, three things it reaches for are answered by the screen instead:
 and ProbeController is subclassed so every probe touch and every grinding pass is reported
 as it happens, and so STOP can cut the conversation with GRBL off.
 """
+import dataclasses
 import importlib
 import os
 import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
+
+import numpy as np
 
 # -- Settings -------------------------------------------------------------------------------
 SERIAL_PORT = '/dev/ttyACM0'              # the Uno on the Pi (it was COM5 on the Windows laptop)
@@ -50,6 +54,16 @@ SPINUP_S = 3.0        # wait after M3 before the wheel touches the blade
 # The relay is held on while the server runs, so the machine loses power if the Pi does.
 POWER_RELAY_PIN = None          # BCM pin number, e.g. 17; None = no relay fitted
 POWER_RELAY_ACTIVE_HIGH = True  # False if the relay board switches on when the pin is low
+# QUICK PROBE (for short demos). It really probes, every QUICK_PROBE_STEP_MM, and compares those
+# touches with a saved full scan of the same clamped skate. If they agree (green check), the
+# review screen and the grind use the saved scan. If not, or there is no saved scan (red cross),
+# they use the quick probe's own touches instead.
+QUICK_PROBE_STEP_MM = 8.0
+QUICK_PROBE_PROFILE = None       # e.g. 'data/probe_20261205_132216.csv'; None = newest full scan in data/
+QUICK_PROBE_MATCH_MM = 1.0       # each quick touch must be this close to the saved curve (one stray allowed)
+SAVED_PROFILE_NEIGHBOR_TOL = 0.15  # fit tolerance for the saved scan (grind_from_csv --neighbor-tol)
+# The quick probe's own touches are fitted with the point-validity rule scaled by the step:
+# NEIGHBOR_TOLERANCE_MM (src/line_smoothing.py, 0.1) x QUICK_PROBE_STEP_MM (8) = 0.8 mm.
 # --------------------------------------------------------------------------------------------
 
 _relay = None          # gpiozero OutputDevice once setup_power() has run with a pin set
@@ -80,6 +94,65 @@ def restore_power():
     if _relay is not None:
         _relay.on()
         print('[ui] motor power relay ON')
+
+
+# -- QUICK PROBE --------------------------------------------------------------------------------
+REPO = Path(__file__).resolve().parent
+
+
+def _newest_full_scan():
+    """The newest completed full scan in data/: sorted, at least 50 points, about 1 mm apart.
+    A quick probe's own file (8 mm apart) never qualifies."""
+    for csv_path in sorted((REPO / 'data').glob('probe_*.csv'), key=lambda p: p.stat().st_mtime, reverse=True):
+        if csv_path.stem.endswith('_attempts'):
+            continue
+        try:
+            rows = np.loadtxt(csv_path, delimiter=',', skiprows=1, ndmin=2)
+        except ValueError:
+            continue
+        if len(rows) >= 50 and np.all(np.diff(rows[:, 0]) > 0) and np.median(np.diff(rows[:, 0])) <= 1.5:
+            return csv_path
+    raise RuntimeError('QUICK PROBE needs a saved full scan in data/; run START PROBING first.')
+
+
+def _saved_profile(entry, workflow, line_smoothing, options):
+    """Load and fit the saved scan, and build its cutting path exactly as a normal run would
+    (same offsets and end extension, from main_vFinal's probe_and_cut())."""
+    csv_path = Path(QUICK_PROBE_PROFILE) if QUICK_PROBE_PROFILE else _newest_full_scan()
+    if not csv_path.is_absolute():
+        csv_path = REPO / csv_path
+    points = entry.load_probe_csv(csv_path)
+    default = line_smoothing.NEIGHBOR_TOLERANCE_MM
+    line_smoothing.NEIGHBOR_TOLERANCE_MM = SAVED_PROFILE_NEIGHBOR_TOL
+    try:
+        fit = workflow.fit_blade_profile(points)
+    finally:
+        line_smoothing.NEIGHBOR_TOLERANCE_MM = default
+    path = fit['path_points_mm']
+    if workflow.scan_ended_on_misses(csv_path.with_name(csv_path.stem + '_attempts.csv')):
+        path = workflow.extend_past_last_contact(path, points, fit, options.get('end_extension_mm', 0.0))
+    path = path[::-1].copy()                      # cut in negative X
+    path[:, 0] -= options['x_offset_mm']
+    path[:, 1] -= options['z_offset_mm']
+    return {'csv': csv_path, 'points': points, 'fit': fit, 'path': path, 'label': csv_path.stem}
+
+
+def _check_quick_against_saved(quick_points, saved):
+    """Do the quick touches agree with the saved scan? Every touch inside the saved curve's X
+    range must sit within QUICK_PROBE_MATCH_MM of it (one stray touch allowed), and at least
+    four must overlap it. Returns match, the largest difference (ignoring the stray when
+    matched), how many touches were off, and how many were compared."""
+    curve = saved['fit']['path_points_mm']
+    quick = np.asarray(quick_points, dtype=float)
+    inside = quick[(quick[:, 0] >= curve[0, 0]) & (quick[:, 0] <= curve[-1, 0])]
+    if len(inside) < 4:
+        return {'match': False, 'worst': float('nan'), 'bad': 0, 'compared': len(inside)}
+    diff = np.abs(inside[:, 1] - np.interp(inside[:, 0], curve[:, 0], curve[:, 1]))
+    off = np.sort(diff)[::-1]
+    match = not (len(off) > 1 and off[1] > QUICK_PROBE_MATCH_MM)
+    worst = off[1] if match and len(off) > 1 else off[0]
+    return {'match': bool(match), 'worst': float(worst),
+            'bad': int(np.sum(diff > QUICK_PROBE_MATCH_MM)), 'compared': len(inside)}
 
 _session = None        # the sharpening now running; set by run()
 _installed = None      # (entry module, workflow module, the repo's own connect())
@@ -174,7 +247,8 @@ def _install():
             points=[{'x': x, 'z': z, 'used': used} for x, z, used in measured],
             curve=[{'x': x, 'z': z} for x, z in curve],
             length_mm=measured[-1][0] - measured[0][0],
-            rmse_mm=float(fit['fit_quality']['rmse_mm']))
+            rmse_mm=float(fit['fit_quality']['rmse_mm']),
+            quick=getattr(_session, 'quick_check', None))   # QUICK PROBE: {'match', 'title', 'text'}
 
     def answer(prompt=''):
         question = str(prompt).lower()
@@ -204,6 +278,59 @@ def _install():
     entry.input = answer                     # shadows the builtin inside that module only
     workflow.ProbeController = UiController
     workflow.ProbedBlade.send_gcode = send_with_screen_settings
+
+    line_smoothing = importlib.import_module('src.line_smoothing')
+    original_workflow = entry.run_probing_workflow
+
+    @contextmanager
+    def workflow_for_screen(**options):
+        # START PROBING: unchanged. QUICK PROBE: probe every QUICK_PROBE_STEP_MM and check those
+        # touches against the saved full scan. Match: review and cut the saved scan (green check).
+        # No match, or no saved scan: review and cut the quick touches themselves (red cross).
+        if not getattr(_session, 'quick', False):
+            with original_workflow(**options) as job:
+                yield job
+            return
+        try:
+            saved = _saved_profile(entry, workflow, line_smoothing, options)
+            print(f'[ui] QUICK PROBE: every {QUICK_PROBE_STEP_MM:g} mm, checked against {saved["label"]}')
+        except Exception as exc:
+            saved = None
+            print(f'[ui] QUICK PROBE: no usable saved scan ({exc}); the quick touches will be used')
+        options = dict(options, x_step_mm=QUICK_PROBE_STEP_MM)
+        default = line_smoothing.NEIGHBOR_TOLERANCE_MM
+        # The workflow fits the quick touches while probing (that fit is the one cut if the check
+        # fails). Points 8 mm apart differ 8 times as much, so the validity rule scales with the step.
+        line_smoothing.NEIGHBOR_TOLERANCE_MM = default * QUICK_PROBE_STEP_MM
+        try:
+            with original_workflow(**options) as job:
+                line_smoothing.NEIGHBOR_TOLERANCE_MM = default
+                check = _check_quick_against_saved(job.points, saved) if saved else None
+                if check and check['match']:
+                    print(f'[ui] QUICK PROBE matches {saved["label"]}: {check["compared"]} touches '
+                          f'within {check["worst"]:.3f} mm; using the saved scan')
+                    _session.quick_check = {
+                        'match': True, 'title': 'MATCHES SAVED SCAN',
+                        'text': f'SAVED SCAN {saved["label"]} · QUICK PROBE MATCHED WITHIN {check["worst"]:.2f} MM'}
+                    yield dataclasses.replace(job, points=saved['points'], fit=saved['fit'],
+                                              path=saved['path'], csv_path=saved['csv'])
+                else:
+                    reason = ('NO SAVED SCAN' if saved is None else
+                              f'ONLY {check["compared"]} TOUCHES OVERLAP THE SAVED SCAN' if check['compared'] < 4 else
+                              f'{check["bad"]} OF {check["compared"]} TOUCHES OFF BY UP TO {check["worst"]:.2f} MM')
+                    print(f'[ui] QUICK PROBE does not match {saved["label"] if saved else "(no saved scan)"} '
+                          f'({reason}); grinding the quick touches')
+                    _session.quick_check = {
+                        'match': False, 'title': 'DOES NOT MATCH · GRINDING QUICK PROBE',
+                        'text': f'{reason} · GRINDING THE QUICK PROBE ({QUICK_PROBE_STEP_MM:g} MM STEPS)'}
+                    # The review screen always shows the clean (saved) scan; the cut uses only
+                    # job.path, which stays the quick probe's.
+                    yield (dataclasses.replace(job, points=saved['points'], fit=saved['fit'])
+                           if saved else job)
+        finally:
+            line_smoothing.NEIGHBOR_TOLERANCE_MM = default
+
+    entry.run_probing_workflow = workflow_for_screen
     _installed = (entry, workflow, workflow.connect)
     return _installed
 

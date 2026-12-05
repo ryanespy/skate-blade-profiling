@@ -20,7 +20,7 @@ Sequence:
 1. Home negative Z and then negative X using `output/homing.gcode` (`$23=5`).
    Zero is the backed-off position, not the pressed switch position.
 2. Begin at Z=0 (override with `--z-start`) and the requested absolute X.
-3. Probe in positive Z toward the ceiling `z_max_mm` (set in `probe_and_cut()`, 20 mm)
+3. Probe in positive Z toward the ceiling `z_max_mm` (set in `probe_and_cut()`, 8 mm)
    or the configured Z travel bound, whichever is lower.
    GRBL's `G38.3` stops on electrical contact. The reported `PRB` result
    determines success; `Pn:P` is checked for unexpected initial contact.
@@ -80,7 +80,7 @@ these settings persist on the controller.
 | Initial X | 320 mm |
 | Initial Z | 0 mm |
 | X spacing | `x_step_mm`, 1 mm |
-| Absolute Z probing ceiling | `z_max_mm`, 20 mm from homed zero |
+| Absolute Z probing ceiling | `z_max_mm`, 8 mm from homed zero |
 | Contact retract | 2 mm (`--retract-mm`) |
 | Probing | 145 (`--probe-feed`) |
 | X positioning/scan | 650 (`--x-feed`) |

@@ -141,13 +141,15 @@ class ProbeController:
 def probe_blade(controller, *, x_position, z_start, probe_direction, csv_path,
                 x_end=None, x_step=1.0, z_max=4.0,
                 probe_feed=145.0, travel_feed=550.0, max_misses=3, retract_mm=2.0,
-                x_feed=650.0):
+                x_feed=650.0, z_above_last=None):
     """Call after homing. Return successful absolute work-coordinate X/Z pairs.
 
     Scan only in negative X, away from the motor. Probe in positive Z toward
     the absolute ceiling set by z_max and the machine limit; after
     contact retract retract_mm before moving X. Misses return to their starting Z.
-    z_start is the initial clearance plane. No tool offset is
+    With z_above_last set, z_max is the ceiling only until the first contact; after
+    that each touch searches at most z_above_last above the last contact (never
+    above z_max). z_start is the initial clearance plane. No tool offset is
     applied: measurements describe the electrical probe's contact point.
     """
     values = [x_position, z_start, x_step, z_max, probe_feed, travel_feed, retract_mm, x_feed]
@@ -161,6 +163,8 @@ def probe_blade(controller, *, x_position, z_start, probe_direction, csv_path,
         raise ValueError('Require 0 <= Z start < Z ceiling')   # the Z travel limit is checked below
     if not isinstance(max_misses, int) or max_misses < 1:
         raise ValueError("max_misses must be a positive integer")
+    if z_above_last is not None and not (math.isfinite(z_above_last) and z_above_last > 0):
+        raise ValueError("z_above_last must be a positive distance")
 
     settings = {}
     for line in controller.command("$$"):
@@ -210,10 +214,15 @@ def probe_blade(controller, *, x_position, z_start, probe_direction, csv_path,
             fields = controller.wait_idle(5)
             if "P" in fields.get("Pn", ""):
                 raise RuntimeError("Probe still touching at clearance height; stopping")
-            if z_ceiling - current_start < 0.001:
+            # This touch's ceiling: z_max until the first contact, then (if set) no more
+            # than z_above_last above the last contact.
+            touch_ceiling = z_ceiling
+            if z_above_last is not None and points:
+                touch_ceiling = min(z_ceiling, points[-1][1] + z_above_last)
+            if touch_ceiling - current_start < 0.001:
                 raise RuntimeError("No Z probing travel remains within configured bounds")
-            replies = controller.command(f"G38.3 Z{z_ceiling:.4f} F{probe_feed:g}",
-                                         timeout=60 * (z_ceiling - current_start) / probe_feed + 30)
+            replies = controller.command(f"G38.3 Z{touch_ceiling:.4f} F{probe_feed:g}",
+                                         timeout=60 * (touch_ceiling - current_start) / probe_feed + 30)
             reports = [r for r in replies if r.startswith("[PRB:")]
             if len(reports) != 1:
                 raise RuntimeError("Missing or ambiguous GRBL probe result")

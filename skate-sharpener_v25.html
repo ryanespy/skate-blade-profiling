@@ -74,6 +74,12 @@ button.stop svg { width:96px; height:32px; }
 #actions { position:absolute; inset:0; pointer-events:none; }
 #actions button { position:absolute; top:512px; height:64px; padding-inline:8px; pointer-events:auto; }
 #primary { left:752px; width:224px; }
+#actions #quick { left:752px; top:436px; width:224px; }
+/* QUICK PROBE result: green check = matches the saved scan, red check = using the quick probe. */
+#quickResult { position:absolute; inset:0; z-index:25; display:grid; place-items:center; background:#ffffffe0; cursor:pointer; }
+#quickResult .qr-card { display:grid; justify-items:center; gap:20px; animation:qr-in .25s ease-out both; }
+#quickResult .qr-mark { width:160px; height:160px; }
+@keyframes qr-in { from { opacity:0; transform:scale(.85); } to { opacity:1; transform:scale(1); } }
 #secondary,#back { left:48px; width:224px; }
 .wheel-actions #secondary { width:248px; }
 #passSettings { position:absolute; left:48px; top:144px; width:928px; height:304px; }
@@ -270,7 +276,7 @@ button.stop svg { width:96px; height:32px; }
     <div id="prepareProbeStep" class="prepare-item" role="group" aria-label="Disengage probe"><svg id="prepareProbeVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmProbeRemoval" type="button" hidden></button></div>
     <div id="prepareHousingStep" class="prepare-item" role="group" aria-label="Close housing"><svg id="prepareHousingVisual" class="prepare-visual" viewBox="0 0 360 166" aria-hidden="true"></svg><button id="confirmHousing" type="button" hidden></button></div>
   </section>
-  <div id="actions"><button id="back" hidden></button><button id="secondary" hidden></button><button id="primary"></button></div>
+  <div id="actions"><button id="back" hidden></button><button id="secondary" hidden></button><button id="quick" hidden></button><button id="primary"></button></div>
   <div id="processInfo" class="sr" role="progressbar" aria-label="Probing progress" aria-valuemin="0" aria-valuemax="100" hidden></div>
   <div id="homeTap" role="button" tabindex="0" aria-label="Begin grinding. Tap anywhere to continue." hidden></div>
   <div id="hollowModal" hidden>
@@ -292,6 +298,7 @@ button.stop svg { width:96px; height:32px; }
       <section id="cutSettings" aria-label="Grinding settings"></section>
     </section>
   </div>
+  <div id="quickResult" role="status" aria-live="assertive" hidden><div class="qr-card"><svg class="qr-mark" viewBox="0 0 120 120" aria-hidden="true"></svg></div></div>
   <div id="live" class="sr" aria-live="polite"></div>
 </main>
 <div id="estopLayer"><button id="estop" class="nav-icon" type="button" title="STOP" aria-label="Emergency stop: halt the machine and cut motor power">STOP</button></div>
@@ -746,18 +753,10 @@ function drawCelebrationArt(elapsedMs, reducedMotion = false, skater = 'female')
 }
 
 let state = 'home';
-function readInstalledHollow() {
-  try {
-    const value = localStorage.getItem('figure-skate-installed-hollow');
-    return hollowOptions.includes(value) ? value : '3/8';
-  } catch {
-    return '3/8';
-  }
-}
-function saveInstalledHollow(value) {
-  try { localStorage.setItem('figure-skate-installed-hollow', value); } catch {}
-}
-let installedHollow = readInstalledHollow();
+// Every launch starts with the machine's standard wheel. A wheel changed on screen applies
+// until the page is reloaded.
+const DEFAULT_HOLLOW = '7/16';
+let installedHollow = DEFAULT_HOLLOW;
 let pendingHollow = installedHollow;
 let wheelInstallConfirmed = false;
 let passes = demoPassLimits.default;
@@ -910,7 +909,7 @@ function createLiveMachine(isRunning) {
   })();
 
   link.refresh = () => send('state');
-  link.startProbe = () => send('probe/start', {});
+  link.startProbe = (quick = false) => send('probe/start', quick ? { quick: true } : {});
   link.cancelProbe = () => send('probe/cancel', {});
   link.startGrind = (count, cut) => send('grind/start', { passes: count, ...cut });
   link.stopGrind = () => send('grind/stop', {});
@@ -1103,7 +1102,6 @@ function proceedWithWheel() {
 function confirmWheelInstalled() {
   if (state !== 'wheelChange') return;
   installedHollow = pendingHollow;
-  saveInstalledHollow(installedHollow);
   wheelInstallConfirmed = true;
   wakeGuardUntil = performance.now() + 300;
   go('hollow');
@@ -1141,10 +1139,11 @@ function confirmClamp() {
   announce('Clamping confirmed by the operator.');
   draw(performance.now());
 }
-function startScan() {
+function startScan(quick = false) {
   if (state !== 'attachProbe') return;
-  // The machine homes, then probes. Motion starts only from this button.
-  command(() => machine.startProbe(), () => {
+  // The machine homes, then probes. Motion starts only from these buttons. QUICK PROBE touches
+  // every 8 mm and, if those touches match the saved full scan, reviews and grinds that scan.
+  command(() => machine.startProbe(quick), () => {
     probeAttached = true;
     housingClosed = false;
     go('scanning');
@@ -1160,7 +1159,7 @@ function cancelScan(leaving = false) {
   }, true);
 }
 function showProfile() {
-  const { points, curve = null, length_mm: lengthMm = null, misses = 0 } = machine.status.probe;
+  const { points, curve = null, length_mm: lengthMm = null, misses = 0, quick = null } = machine.status.probe;
   try {
     profileFrame(curve ?? points);
     if (curve) profileFrame(points);
@@ -1168,9 +1167,26 @@ function showProfile() {
     fault('The probe data could not be drawn.');
     return;
   }
-  reviewProfile = { points, curve, lengthMm, misses };
+  reviewProfile = { points, curve, lengthMm, misses, quick };
   passes = machine.status.passes.default;
   go('review');
+  showQuickResult(quick);
+}
+// After QUICK PROBE: a green check (saved scan used) or red check (quick probe used) for a
+// moment over the review screen. Tap to dismiss early.
+let quickResultTimer = null;
+function showQuickResult(quick) {
+  const box = $('quickResult');
+  clearTimeout(quickResultTimer);
+  box.hidden = !quick;
+  if (!quick) return;
+  box.className = quick.match ? 'is-match' : 'is-mismatch';
+  box.querySelector('.qr-mark').innerHTML =
+    '<circle cx="60" cy="60" r="56" style="fill:' + (quick.match ? '#2b8a3e' : 'var(--brand)') + '"/>' +
+    '<path d="M33 62 L52 81 L88 41' +
+    '" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>';
+  announce(quick.title + '. ' + quick.text);
+  quickResultTimer = setTimeout(() => { box.hidden = true; }, 2600);
 }
 function approveProfile() {
   if (state !== 'review') return;
@@ -1374,6 +1390,8 @@ function renderState() {
   hideButton(primary);
   hideButton(secondary);
   hideButton($('back'));
+  hideButton($('quick'));
+  if (state !== 'review') { clearTimeout(quickResultTimer); $('quickResult').hidden = true; }
   hideButton($('confirmProbeRemoval'));
   hideButton($('confirmHousing'));
 
@@ -1396,7 +1414,8 @@ function renderState() {
       break;
     case 'attachProbe':
       setButton($('back'), 'BACK', navigateBack, 'muted');
-      setButton(primary, 'START PROBING', startScan, 'accept');
+      setButton($('quick'), 'QUICK PROBE', () => startScan(true), 'muted');
+      setButton(primary, 'START PROBING', () => startScan(false), 'accept');
       break;
     case 'scanning':
       setButton(secondary, 'CANCEL SCAN', () => cancelScan(), 'muted', 'CANCEL');
@@ -1786,7 +1805,7 @@ function drawScan() {
 function drawProfileReview() {
   // The line is the curve the machine fitted (the path it will grind along, before the
   // wheel offset). Red dots are probe touches the fit used; rings are touches it rejected.
-  const { points, curve, lengthMm, misses } = reviewProfile;
+  const { points, curve } = reviewProfile;
   const toView = profileFrame(curve ?? points);
   const line = (curve ?? points).map(toView).map((sample, index) =>
     (index ? 'L' : 'M') + sample.x.toFixed(2) + ' ' + sample.y.toFixed(2)).join('');
@@ -1798,16 +1817,9 @@ function drawProfileReview() {
     const at = toView(sample);
     return point(at.x, at.y, ...style);
   };
-  const facts = [];
-  if (Number.isFinite(lengthMm)) {
-    facts.push(Math.round(lengthMm) + ' MM SCANNED', points.length + ' POINTS');
-    if (rejected.length) facts.push(rejected.length + ' REJECTED');
-    if (misses) facts.push(misses + ' MISSED');
-  }
   return atBladeHeight('<g class="profile-samples">' + path(line, '#252a22', 2.8) +
       dots.map(sample => mark(sample, 3.8, C.red)).join('') +
-      rejected.map(sample => mark(sample, 4.6, C.black, C.low, 1.7)).join('') + '</g>') +
-    (facts.length ? caption(facts.join('  ·  '), 512, 456, 18, C.violet) : '');
+      rejected.map(sample => mark(sample, 4.6, C.black, C.low, 1.7)).join('') + '</g>');
 }
 function drawProgress(progress, y = 152) {
   const { start, end } = grindProgressBounds;
@@ -2005,6 +2017,7 @@ $('bladeGraphic').innerHTML = blade();
 buildCutSettings();
 $('estop').innerHTML = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><use href="#i-power"/></svg>';
 $('estop').addEventListener('pointerdown', pressEstop);
+$('quickResult').onclick = () => { clearTimeout(quickResultTimer); $('quickResult').hidden = true; };
 $('estop').addEventListener('click', event => { if (event.detail === 0) pressEstop(event); });
 renderState();
 requestAnimationFrame(animate);

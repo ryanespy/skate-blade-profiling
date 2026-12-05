@@ -30,6 +30,7 @@ class LineSmoothingTests(unittest.TestCase):
         result = line_smoothing.fit_blade_profile(points)
         np.testing.assert_allclose(result['predicted_points_mm'], points, atol=1e-10)
 
+    @patch.object(line_smoothing, 'NEIGHBOR_TOLERANCE_MM', 0.05)   # data sized for a 0.05 mm rule
     def test_excludes_spikes_on_either_side_of_both_neighbors(self):
         points = np.column_stack((np.arange(8), [0, 0, 0.1, 0, 0, -0.2, 0, 0]))
         result = line_smoothing.fit_blade_profile(points)
@@ -48,6 +49,7 @@ class LineSmoothingTests(unittest.TestCase):
         np.testing.assert_array_equal(result['outlier_mask'], [True, True, False, False, True, True])
         np.testing.assert_array_equal(result['path_points_mm'][[0, -1], 0], [2, 3])
 
+    @patch.object(line_smoothing, 'NEIGHBOR_TOLERANCE_MM', 0.05)   # data sized for a 0.05 mm rule
     def test_does_not_skip_an_immediate_neighbor_that_has_support(self):
         points = [[0, 0], [1, 0.08], [2, 0.06], [3, 0.05]]
         result = line_smoothing.fit_blade_profile(points)

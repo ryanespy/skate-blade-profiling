@@ -23,9 +23,11 @@ def main(argv=None):
     parser.add_argument('--no-plot', action='store_true', help='skip the profile window')
     args = parser.parse_args(argv)
     s = probe_and_cut_settings()
-    print(f'Probing from X {s["x_start_mm"]:g} mm toward X 0 every {s["x_step_mm"]:g} mm, '
-          f'Z ceiling {s["z_max_mm"]:g} mm, drop {s["retract_mm"]:g} mm after each contact, '
-          f'probe feed {s["probe_feed"]:g} mm/min')
+    above = s['z_above_last_mm']
+    ceiling = (f'Z ceiling {s["z_max_mm"]:g} mm' if above is None else
+               f'first touch up to Z {s["z_max_mm"]:g} mm, then at most {above:g} mm above the last contact')
+    print(f'Probing from X {s["x_start_mm"]:g} mm toward X 0 every {s["x_step_mm"]:g} mm, {ceiling}, '
+          f'drop {s["retract_mm"]:g} mm after each contact, probe feed {s["probe_feed"]:g} mm/min')
     if input('The machine will home, then probe the blade (no grinding). Type PROBE to start: ').strip() != 'PROBE':
         print('Nothing sent.')
         return
@@ -37,7 +39,7 @@ def main(argv=None):
             cut_feed=s['cut_feed'], homing_search_feed=s['homing_search_feed'],
             homing_approach_feed=s['homing_approach_feed'], end_extension_mm=s['end_extension_mm'],
             x_step_mm=s['x_step_mm'], z_max_mm=s['z_max_mm'], x_start_mm=s['x_start_mm'],
-            retract_mm=s['retract_mm']) as job:
+            retract_mm=s['retract_mm'], z_above_last_mm=s['z_above_last_mm']) as job:
         kept = job.points[~job.fit['outlier_mask']]
         print(f'Probe saved: {job.csv_path}')
         print(f'{len(job.points)} contacts, X {job.points[0, 0]:g} to {job.points[-1, 0]:g} mm; '

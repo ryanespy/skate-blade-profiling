@@ -1,7 +1,7 @@
 """Smooth measured surface points without prescribing blade geometry."""
 
 SMOOTHING_TOLERANCE_MM = 0.05  # Maximum absolute Z deviation at retained points.
-NEIGHBOR_TOLERANCE_MM = 0.05
+NEIGHBOR_TOLERANCE_MM = 0.1   # A point is kept if it is within this of a neighbour (1 mm spacing).
 
 import numpy as np
 from scipy.interpolate import CubicSpline

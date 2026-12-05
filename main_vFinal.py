@@ -100,23 +100,26 @@ def run_csv():
 def probe_and_cut():
     # Physical wheel contact-point offsets relative to the probe tip, in mm.
     x_offset_mm = 50.0
-    z_offset_mm = -5.1
+    z_offset_mm = -2.0
 
     # Probing. x_step_mm: distance between touches along the blade. Smaller = more points and
     # better ends, but a longer scan and a slower fit (0.5 mm: about twice the scan time of
     # 1 mm). Above 2 mm the fit starts rejecting good points on the curved ends.
-    # z_max_mm: highest Z the probe searches to before a touch counts as a miss.
+    # z_max_mm: ceiling for the first touch, and the highest any touch may search.
+    # z_above_last_mm: after the first contact, each touch searches at most this far above
+    #   the last contact (None = every touch searches up to z_max_mm).
     # x_start_mm: X of the first touch (the toe end); the scan runs toward X = 0 from here.
     # retract_mm: how far Z drops after each contact before moving to the next X, so the
     # probe is clear of the blade (it cannot go below Z = 0).
     retract_mm = 5.0
     x_step_mm = 1
-    z_max_mm = 30.0
+    z_max_mm = 17.0
+    z_above_last_mm = 1.5
     x_start_mm = 320.0
 
     # Editable feed rates, all in mm/min.
-    probe_feed = 250.0
-    travel_feed = 2000.0  # Z positioning and retract.
+    probe_feed = 100.0    # Z searching up for each touch (G38.3); slow = gentle on the probe.
+    travel_feed = 200.0   # Z positioning and the drop after each touch.
     x_feed = 2000.0      # X positioning, scanning, and return paths.
     cut_feed = 500.0
     homing_search_feed = 600.0    # first, fast approach to each switch ($25); Z is capped at 500 by $112
@@ -137,6 +140,7 @@ def probe_and_cut():
         cut_feed=cut_feed, homing_search_feed=homing_search_feed,
         homing_approach_feed=homing_approach_feed, end_extension_mm=end_extension_mm,
         x_step_mm=x_step_mm, z_max_mm=z_max_mm, x_start_mm=x_start_mm, retract_mm=retract_mm,
+        z_above_last_mm=z_above_last_mm,
     ) as job:
         plot_probe_fit(job.points, job.fit)
         while True:

@@ -140,7 +140,8 @@ def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
                          probe_feed=145.0, travel_feed=550.0, x_feed=650.0,
                          cut_feed=300.0, homing_search_feed=600.0,
                          homing_approach_feed=530.0, end_extension_mm=0.0,
-                         x_step_mm=1.0, z_max_mm=4.0, x_start_mm=None, retract_mm=None):
+                         x_step_mm=1.0, z_max_mm=4.0, x_start_mm=None, retract_mm=None,
+                         z_above_last_mm=None):
     """Offsets describe the wheel contact point relative to the probe tip. If the scan ends
     on misses, the cut continues end_extension_mm past the last contact (0 = off).
     x_step_mm is the spacing between touches; z_max_mm the highest Z a touch searches to;
@@ -190,7 +191,7 @@ def run_probing_workflow(*, x_offset_mm=37.0, z_offset_mm=-2.0,
                                  x_end=args.x_end, csv_path=csv_path,
                                  probe_feed=args.probe_feed, travel_feed=args.travel_feed,
                                  retract_mm=args.retract_mm, x_feed=args.x_feed,
-                                 x_step=x_step_mm, z_max=z_max_mm)
+                                 x_step=x_step_mm, z_max=z_max_mm, z_above_last=z_above_last_mm)
             print(f'Measurements saved to {csv_path}')
             if len(points) < 3:
                 raise RuntimeError('Need at least three contacts to fit; measurements were saved, no cut sent')

@@ -22,12 +22,14 @@ import numpy as np
 import main_vFinal
 from experiments.blade_probe import ProbeController, connect
 from experiments.probing_workflow import ProbedBlade, extend_past_last_contact, scan_ended_on_misses
+from src import line_smoothing
 from src.line_smoothing import fit_blade_profile
 
 PROJECT = Path(__file__).resolve().parent
 SETTINGS = ('x_offset_mm', 'z_offset_mm', 'probe_feed', 'travel_feed', 'x_feed', 'cut_feed',
             'homing_search_feed', 'homing_approach_feed', 'depth_per_pass_mm', 'spindle_rpm',
-            'end_extension_mm', 'x_step_mm', 'z_max_mm', 'x_start_mm', 'retract_mm')
+            'end_extension_mm', 'x_step_mm', 'z_max_mm', 'x_start_mm', 'retract_mm',
+            'z_above_last_mm')
 
 
 def probe_and_cut_settings():
@@ -67,16 +69,27 @@ def main(argv=None):
     parser.add_argument('--serial', required=True, help='GRBL port, e.g. COM6 or /dev/ttyACM0')
     parser.add_argument('--depth', type=float, help='extra depth per pass in mm (default: main_vFinal)')
     parser.add_argument('--rpm', type=float, help='wheel speed (default: main_vFinal)')
+    parser.add_argument('--neighbor-tol', type=float,
+                        help='this run only: the fit\'s neighbour tolerance in mm (default 0.05, set for '
+                             '1 mm spacing; scale it with the X step, e.g. 0.4 for an 8 mm scan)')
     args = parser.parse_args(argv)
     if args.passes < 1:
         parser.error('--passes must be at least 1')
+    if args.neighbor_tol is not None:
+        if not args.neighbor_tol > 0:
+            parser.error('--neighbor-tol must be positive')
+        line_smoothing.NEIGHBOR_TOLERANCE_MM = args.neighbor_tol   # read by fit_blade_profile() at call time
+        print(f'Fit neighbour tolerance for this run: {args.neighbor_tol:g} mm (file default 0.05)')
 
     settings = probe_and_cut_settings()
     depth = settings['depth_per_pass_mm'] if args.depth is None else args.depth
     rpm = settings['spindle_rpm'] if args.rpm is None else args.rpm
     points, fit, path = cutting_path(args.csv, settings)
+    kept = points[~fit['outlier_mask']]
     print(f'Profile: {args.csv} - {len(points)} points, X {points[0, 0]:g} to {points[-1, 0]:g} mm, '
           f'RMSE {fit["fit_quality"]["rmse_mm"]:.5f} mm')
+    print(f'Fit kept {len(kept)} of {len(points)} points (X {kept[0, 0]:g} to {kept[-1, 0]:g}); '
+          f'rejected X {[round(float(x)) for x in points[fit["outlier_mask"], 0]] or "none"}')
     print(f'Offsets X {settings["x_offset_mm"]:g} mm, Z {settings["z_offset_mm"]:g} mm | '
           f'{args.passes} pass(es), {depth:g} mm deeper each, feed {settings["cut_feed"]:g} mm/min, '
           f'wheel {"own switch" if rpm is None else f"{rpm:g} rpm"}')
